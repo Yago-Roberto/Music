@@ -1,4 +1,5 @@
-- Abrir um áudio pelos arquivos, ou por outro app, mostra só um cartão com os controles. A fila do app fica como estava, e "Abrir no Música" leva para o player completo.
-- Arquivos abertos por outro app mostram a capa.
-- No player, a barra com letra, fila, som e velocidade começa sempre fechada.
-- Mais tocadas: em velocidade acelerada, as faixas curtas também entram na conta.
+- Tablets: menu ao lado da biblioteca, com as suas playlists, a fila ou a letra à direita e o player de ponta a ponta embaixo. Com o tablet em pé, o menu vira uma coluna de ícones.
+- Dobráveis abertos: a lista numa página e o player na outra. Com o player em tela cheia, a letra, a fila ou o som ficam ao lado da capa.
+- Dobráveis meio abertos: a capa e a letra ficam na parte de pé, e os botões na de baixo.
+- Dobrar, abrir ou girar o aparelho não perde a tela, a rolagem nem o que você estava escrevendo.
+- A lista volta para onde estava depois de abrir um álbum ou o player.

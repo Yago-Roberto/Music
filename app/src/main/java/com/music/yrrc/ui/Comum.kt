@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -48,6 +49,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -77,7 +82,9 @@ import com.music.yrrc.ui.common.Dialogo
 import com.music.yrrc.ui.common.Divisoria
 import com.music.yrrc.ui.common.G
 import com.music.yrrc.ui.common.Glyph
+import com.music.yrrc.ui.common.LocalContorno
 import com.music.yrrc.ui.common.Marca
+import com.music.yrrc.ui.common.MenuTela
 import com.music.yrrc.ui.common.combinedClickableCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -152,8 +159,11 @@ fun LinhaFaixa(
     val cs = MaterialTheme.colorScheme
     val tocando = Motor.atual?.id == f.id
     val corTitulo by animateColorAsState(if (tocando) cs.primary else cs.onBackground, label = "titulo")
+    // No tablet a lista é larga: a faixa que toca ganha um fundo, para achar de longe
+    val realce by animateColorAsState(if (tocando && LocalContorno.current?.menu == MenuTela.LATERAL) cs.primaryContainer.copy(alpha = 0.45f) else Color.Transparent, label = "realce")
     Row(
-        modifier.fillMaxWidth().combinedClickableCompat(aoTocar, aoSegurar).padding(start = 24.dp, end = if (aoMais != null || fim != null) 10.dp else 24.dp, top = 7.dp, bottom = 7.dp),
+        modifier.fillMaxWidth().drawBehind { drawRoundRect(realce, Offset(12.dp.toPx(), 0f), Size(size.width - 16.dp.toPx(), size.height), CornerRadius(18.dp.toPx())) }
+            .combinedClickableCompat(aoTocar, aoSegurar).padding(start = 24.dp, end = if (aoMais != null || fim != null) 10.dp else 24.dp, top = 7.dp, bottom = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (selecionando) { Marca(marcada); Spacer(Modifier.width(14.dp)) }
@@ -178,7 +188,7 @@ fun LinhaFaixa(
 
 /**
  * Folha de opções da One UI: sobe da parte de baixo, ao alcance do polegar, com a largura da tela
- * no celular em pé. [cabecalho] mostra do que se trata, como a capa e o nome da faixa.
+ * no celular em pé e no meio dela nas telas largas. [cabecalho] mostra do que se trata, como a capa e o nome da faixa.
  */
 @Composable
 fun Folha(aoFechar: () -> Unit, cabecalho: (@Composable () -> Unit)? = null, conteudo: @Composable ColumnScope.() -> Unit) {
@@ -188,7 +198,7 @@ fun Folha(aoFechar: () -> Unit, cabecalho: (@Composable () -> Unit)? = null, con
         Box(Modifier.fillMaxSize().clickable(interactionSource = null, indication = null, onClick = aoFechar), contentAlignment = Alignment.BottomCenter) {
             AnimatedVisibility(entrada, enter = slideInVertically { it / 2 } + fadeIn()) {
                 Column(
-                    Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 8.dp, end = 8.dp, bottom = 8.dp)
+                    Modifier.widthIn(max = 560.dp).fillMaxWidth().navigationBarsPadding().padding(start = 8.dp, end = 8.dp, bottom = 8.dp)
                         .clip(RoundedCornerShape(26.dp)).background(cs.surfaceContainer)
                         .clickable(interactionSource = null, indication = null) {}
                         .heightIn(max = 620.dp).verticalScroll(rememberScrollState())

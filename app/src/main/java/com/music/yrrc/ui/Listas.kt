@@ -78,7 +78,7 @@ fun TelaLista(vm: AppViewModel, t: Tela.Lista) {
 
     CompositionLocalProvider(LocalVidro provides haze) {
         Box(Modifier.fillMaxSize()) {
-            LazyColumn(Modifier.fillMaxSize().fonteVidro(), state = estado, contentPadding = PaddingValues(start = lateral, end = lateral, bottom = ESPACO_PE)) {
+            LazyColumn(Modifier.fillMaxSize().fonteVidro(), state = estado, contentPadding = PaddingValues(start = lateral, end = lateral, bottom = espacoDoPe())) {
                 item { com.music.yrrc.ui.common.CabecalhoTitulo(estado) }
                 item {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {

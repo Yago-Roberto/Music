@@ -24,9 +24,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,11 +41,13 @@ import com.music.yrrc.data.Faixa
 import com.music.yrrc.player.Motor
 import com.music.yrrc.ui.common.BotaoIcone
 import com.music.yrrc.ui.common.G
+import com.music.yrrc.ui.common.LocalContorno
 import com.music.yrrc.ui.common.vidro
 
-/** Faixa atual em pílula de vidro, acima da barra de baixo. Tocar abre o player. */
+/** Faixa atual em pílula de vidro, acima da barra de baixo. Tocar abre o player. Nas telas grandes o player já está à vista. */
 @Composable
 fun MiniPlayer(vm: AppViewModel, modifier: Modifier = Modifier) {
+    if (LocalContorno.current != null) return
     // Guarda a última faixa para a pílula ainda ter o que mostrar enquanto sai
     var ultima by remember { mutableStateOf(Motor.atual) }
     val atual = Motor.atual

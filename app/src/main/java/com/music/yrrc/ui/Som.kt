@@ -4,7 +4,6 @@ package com.music.yrrc.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,6 +42,7 @@ import com.music.yrrc.ui.common.Cartao
 import com.music.yrrc.ui.common.Dialogo
 import com.music.yrrc.ui.common.Divisoria
 import com.music.yrrc.ui.common.G
+import com.music.yrrc.ui.common.fundoTela
 import com.music.yrrc.ui.common.Glyph
 import com.music.yrrc.ui.common.LinhaChave
 import com.music.yrrc.ui.common.RotuloSecao
@@ -81,6 +81,15 @@ fun textoFade(): String = if (Ajustes.fade == 0) "Desligado" else "${Ajustes.fad
 
 @Composable
 fun TelaSom(vm: AppViewModel) {
+    Column(Modifier.fillMaxSize().fundoTela().navigationBarsPadding()) {
+        TopoSimples("Som", { vm.voltar() })
+        CorpoSom(vm, Modifier.weight(1f))
+    }
+}
+
+/** Os ajustes de som, sem o cabeçalho: servem à tela e à página ao lado da capa. */
+@Composable
+fun CorpoSom(vm: AppViewModel, modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
     val cs = MaterialTheme.colorScheme
     val temPainel = remember { Motor.temPainelEfeitos(ctx) }
@@ -94,40 +103,37 @@ fun TelaSom(vm: AppViewModel) {
     if (timer) TimerDialogo { timer = false }
     if (fade) FadeDialogo { fade = false }
 
-    Column(Modifier.fillMaxSize().background(cs.background).navigationBarsPadding()) {
-        TopoSimples("Som", { vm.voltar() })
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-            Cartao(Modifier.padding(top = 6.dp)) {
-                Column {
-                    LinhaAjuste(G.Saida, "Saída de som", "Fone, alto-falante ou Bluetooth") { saida = true }
-                    Divisoria(54.dp)
-                    if (temPainel) {
-                        LinhaAjuste(G.Volume, "Efeitos do aparelho", "Equalizador e efeitos do próprio sistema") {
-                            runCatching { painel.launch(Motor.painelEfeitos()) }.onFailure { vm.ir(Tela.Equalizador) }
-                        }
-                        Divisoria(54.dp)
+    Column(modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+        Cartao(Modifier.padding(top = 6.dp)) {
+            Column {
+                LinhaAjuste(G.Saida, "Saída de som", "Fone, alto-falante ou Bluetooth") { saida = true }
+                Divisoria(54.dp)
+                if (temPainel) {
+                    LinhaAjuste(G.Volume, "Efeitos do aparelho", "Equalizador e efeitos do próprio sistema") {
+                        runCatching { painel.launch(Motor.painelEfeitos()) }.onFailure { vm.ir(Tela.Equalizador) }
                     }
-                    LinhaAjuste(G.Equalizador, "Equalizador do app", "Dez bandas, processadas pelo próprio app", if (Equalizacao.ligado) Equalizacao.curva?.rotulo ?: "Minha" else "Desligado") { vm.ir(Tela.Equalizador) }
-                }
-            }
-            RotuloSecao("Reprodução")
-            Cartao {
-                Column {
-                    LinhaChave("Normalizar volume", "ReplayGain das etiquetas, só para baixar o volume", Ajustes.normalizar) { Ajustes.mudarNormalizar(it); Motor.aplicarAjustes() }
-                    Divisoria(16.dp)
-                    LinhaAjuste(G.Velocidade, "Velocidade e tom", null, "%.2fx".format(Ajustes.velocidade).replace('.', ',')) { velocidade = true }
                     Divisoria(54.dp)
-                    LinhaAjuste(G.Timer, "Desligar depois de", null, textoTimer()) { timer = true }
-                    Divisoria(54.dp)
-                    LinhaAjuste(G.Volume, "Fade entre faixas", "Abaixa no fim e sobe no começo da próxima", textoFade()) { fade = true }
                 }
+                LinhaAjuste(G.Equalizador, "Equalizador do app", "Dez bandas, processadas pelo próprio app", if (Equalizacao.ligado) Equalizacao.curva?.rotulo ?: "Minha" else "Desligado") { vm.ir(Tela.Equalizador) }
             }
-            if (temPainel) Row(Modifier.padding(horizontal = 24.dp, vertical = 14.dp)) {
-                Glyph(G.Info, cs.onSurfaceVariant, size = 18.dp)
-                Spacer(Modifier.width(10.dp))
-                Text("Use um equalizador de cada vez, para o som não ficar alterado em dobro.",
-                    fontSize = 13.sp, color = cs.onSurfaceVariant)
+        }
+        RotuloSecao("Reprodução")
+        Cartao {
+            Column {
+                LinhaChave("Normalizar volume", "ReplayGain das etiquetas, só para baixar o volume", Ajustes.normalizar) { Ajustes.mudarNormalizar(it); Motor.aplicarAjustes() }
+                Divisoria(16.dp)
+                LinhaAjuste(G.Velocidade, "Velocidade e tom", null, "%.2fx".format(Ajustes.velocidade).replace('.', ',')) { velocidade = true }
+                Divisoria(54.dp)
+                LinhaAjuste(G.Timer, "Desligar depois de", null, textoTimer()) { timer = true }
+                Divisoria(54.dp)
+                LinhaAjuste(G.Volume, "Fade entre faixas", "Abaixa no fim e sobe no começo da próxima", textoFade()) { fade = true }
             }
+        }
+        if (temPainel) Row(Modifier.padding(horizontal = 24.dp, vertical = 14.dp)) {
+            Glyph(G.Info, cs.onSurfaceVariant, size = 18.dp)
+            Spacer(Modifier.width(10.dp))
+            Text("Use um equalizador de cada vez, para o som não ficar alterado em dobro.",
+                fontSize = 13.sp, color = cs.onSurfaceVariant)
         }
     }
 }

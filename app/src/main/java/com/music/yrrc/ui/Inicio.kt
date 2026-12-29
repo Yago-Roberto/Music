@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -50,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.music.yrrc.data.Aba
@@ -70,8 +72,10 @@ import com.music.yrrc.ui.common.EspacoRolagem
 import com.music.yrrc.ui.common.G
 import com.music.yrrc.ui.common.Glyph
 import com.music.yrrc.ui.common.ItemBarra
+import com.music.yrrc.ui.common.LocalContorno
 import com.music.yrrc.ui.common.LocalVidro
 import com.music.yrrc.ui.common.Menu
+import com.music.yrrc.ui.common.MenuTela
 import com.music.yrrc.ui.common.Pilula
 import com.music.yrrc.ui.common.fonteVidro
 import com.music.yrrc.ui.common.margemLateral
@@ -80,6 +84,7 @@ import dev.chrisbanes.haze.rememberHazeState
 /** Tela inicial: Biblioteca, Playlists e Pastas na barra de vidro, com o miniplayer em cima dela. */
 @Composable
 fun Inicio(vm: AppViewModel) {
+    val contorno = LocalContorno.current
     val haze = rememberHazeState()
     CompositionLocalProvider(LocalVidro provides haze) {
         Box(Modifier.fillMaxSize()) {
@@ -97,9 +102,10 @@ fun Inicio(vm: AppViewModel) {
                 AnimatedVisibility(!vm.selecionando, enter = fadeIn() + slideInVertically { it / 2 }, exit = fadeOut() + slideOutVertically { it / 2 }) {
                     Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         MiniPlayer(vm, Modifier.padding(bottom = 10.dp))
-                        BarraPilula(
+                        // No tablet o menu fica ao lado da biblioteca
+                        if (contorno == null || contorno.menu == MenuTela.PILULA) BarraPilula(
                             listOf(ItemBarra(G.Nota, "Biblioteca"), ItemBarra(G.Playlist, "Playlists"), ItemBarra(G.Pasta, "Pastas")),
-                            vm.aba, { vm.aba = it }, largItem = 104.dp,
+                            vm.aba, { vm.aba = it }, largItem = if (contorno == null) 104.dp else ((contorno.largura - 42.dp) / 3).coerceAtMost(104.dp),
                         )
                     }
                 }
@@ -109,8 +115,12 @@ fun Inicio(vm: AppViewModel) {
     }
 }
 
-/** Espaço no fim das listas para o miniplayer e a barra de baixo. */
-val ESPACO_PE = 190.dp
+/** Espaço no fim das listas para o miniplayer e a barra de baixo. Nas telas grandes o player fica fora da lista. */
+@Composable
+fun espacoDoPe(comBarra: Boolean = false): Dp {
+    val contorno = LocalContorno.current ?: return 190.dp
+    return if (comBarra && contorno.menu == MenuTela.PILULA) 120.dp else 40.dp
+}
 
 @Composable
 private fun AbaBiblioteca(vm: AppViewModel) {
@@ -122,13 +132,16 @@ private fun AbaBiblioteca(vm: AppViewModel) {
     var opcoes by remember { mutableStateOf<Faixa?>(null) }
     val abas = Ajustes.abas
     val aba = vm.abaBiblioteca.takeIf { it in abas } ?: abas.first()
+    val contorno = LocalContorno.current
+    val menuDoLado = contorno?.menu?.takeIf { it != MenuTela.PILULA }
+    val colunas = if (contorno == null) 2 else (contorno.largura / 215.dp).toInt().coerceIn(2, 6)
     val faixas = remember(vm.faixas, Ajustes.ordem, Ajustes.crescente) { vm.faixas.ordenar(Ajustes.ordem, Ajustes.crescente) }
 
     opcoes?.let { f -> MenuFaixa(vm, f, { opcoes = null }) }
     if (ordem) EscolherOrdem { ordem = false }
 
     Box(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.fillMaxSize().fonteVidro(), state = estado, contentPadding = PaddingValues(start = lateral, end = lateral, bottom = ESPACO_PE)) {
+        LazyColumn(Modifier.fillMaxSize().fonteVidro(), state = estado, contentPadding = PaddingValues(start = lateral, end = lateral, bottom = espacoDoPe(comBarra = true))) {
             item { CabecalhoTitulo(estado) }
             if (abas.size > 1) item {
                 LazyRow(Modifier.padding(top = 2.dp, bottom = 8.dp), contentPadding = PaddingValues(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -143,7 +156,7 @@ private fun AbaBiblioteca(vm: AppViewModel) {
                             selecionando = vm.selecionando, marcada = f.id in vm.selecao, modifier = Modifier.animateItem())
                     }
                 }
-                Aba.Albuns -> gradeAlbuns(vm)
+                Aba.Albuns -> gradeAlbuns(vm, colunas)
                 Aba.Artistas -> items(vm.artistas, key = { "a_" + it.nome }) { g ->
                     LinhaGrupo(g.faixas.firstOrNull(), g.nome, "${contagem(g.albuns, "álbum", "álbuns")} · ${contagem(g.faixas.size, "faixa", "faixas")}", redonda = true) {
                         vm.ir(Tela.Lista(TipoLista.Artista, g.nome))
@@ -157,13 +170,14 @@ private fun AbaBiblioteca(vm: AppViewModel) {
         }
 
         if (vm.selecionando) TopoSelecao(vm, faixas, estado)
-        else BarraTopo(
+        else BarraAba(
             "Música",
             if (vm.carregando) "" else "${contagem(vm.faixas.size, "faixa", "faixas")} · ${contagem(vm.albuns.size, "álbum", "álbuns")}",
             estado, aoBuscar = { vm.ir(Tela.Pesquisa) },
             acoes = {
                 if (aba == Aba.Faixas) BotaoIcone(G.Ordenar, { ordem = true })
-                Box {
+                // Com o menu do lado as configurações estão nele, e segurar uma faixa já começa a seleção
+                if (menuDoLado == null) Box {
                     BotaoIcone(G.More, { menu = true })
                     Menu(menu, { menu = false }) {
                         if (aba == Aba.Faixas && faixas.isNotEmpty()) DropdownMenuItem({ Text("Selecionar") }, { menu = false; vm.selecao.add(faixas.first().id) })
@@ -175,8 +189,15 @@ private fun AbaBiblioteca(vm: AppViewModel) {
     }
 }
 
-private fun LazyListScope.gradeAlbuns(vm: AppViewModel) {
-    items(vm.albuns.chunked(2), key = { "al_" + it.first().id }) { par ->
+/** O topo de uma aba. No tablet deitado o menu ao lado já diz onde a pessoa está, e a contagem fica no lugar do título. */
+@Composable
+private fun BarraAba(titulo: String, apoio: String, estado: LazyListState, aoBuscar: () -> Unit, acoes: (@Composable RowScope.() -> Unit)?) {
+    val lateral = LocalContorno.current?.menu == MenuTela.LATERAL
+    BarraTopo(if (lateral) apoio else titulo, if (lateral) null else apoio, estado, aoBuscar = aoBuscar, acoes = acoes)
+}
+
+private fun LazyListScope.gradeAlbuns(vm: AppViewModel, colunas: Int) {
+    items(vm.albuns.chunked(colunas), key = { "al_" + it.first().id }) { par ->
         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             par.forEach { a ->
                 Column(Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).clickable { vm.ir(Tela.Lista(TipoLista.Album, a.id.toString())) }.padding(6.dp)) {
@@ -188,7 +209,7 @@ private fun LazyListScope.gradeAlbuns(vm: AppViewModel) {
                     Text(a.artista, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            if (par.size == 1) Spacer(Modifier.weight(1f))
+            repeat(colunas - par.size) { Spacer(Modifier.weight(1f)) }
         }
     }
 }
@@ -246,7 +267,7 @@ private fun AbaPlaylists(vm: AppViewModel) {
     var nova by remember { mutableStateOf(false) }
     if (nova) NomePlaylist("Nova playlist", "", { nova = false }) { nome -> Dados.novaPlaylist(nome); nova = false }
     Box(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.fillMaxSize().fonteVidro(), state = estado, contentPadding = PaddingValues(start = lateral, end = lateral, bottom = ESPACO_PE)) {
+        LazyColumn(Modifier.fillMaxSize().fonteVidro(), state = estado, contentPadding = PaddingValues(start = lateral, end = lateral, bottom = espacoDoPe(comBarra = true))) {
             item { CabecalhoTitulo(estado) }
             item { com.music.yrrc.ui.common.RotuloSecao("Listas automáticas") }
             item {
@@ -268,7 +289,7 @@ private fun AbaPlaylists(vm: AppViewModel) {
             }
             item { EspacoRolagem(estado) }
         }
-        BarraTopo("Playlists", contagem(Dados.playlists.size, "playlist", "playlists"), estado, aoBuscar = { vm.ir(Tela.Pesquisa) },
+        BarraAba("Playlists", contagem(Dados.playlists.size, "playlist", "playlists"), estado, aoBuscar = { vm.ir(Tela.Pesquisa) },
             acoes = { BotaoIcone(G.Plus, { nova = true }, descricao = "Nova playlist") })
     }
 }
@@ -278,7 +299,7 @@ private fun AbaPastas(vm: AppViewModel) {
     val estado: LazyListState = rememberLazyListState()
     val lateral = margemLateral()
     Box(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.fillMaxSize().fonteVidro(), state = estado, contentPadding = PaddingValues(start = lateral, end = lateral, bottom = ESPACO_PE)) {
+        LazyColumn(Modifier.fillMaxSize().fonteVidro(), state = estado, contentPadding = PaddingValues(start = lateral, end = lateral, bottom = espacoDoPe(comBarra = true))) {
             item { CabecalhoTitulo(estado) }
             items(vm.pastas, key = { "d_" + it.nome }) { g ->
                 LinhaGrupo(null, Biblioteca.nomePasta(g.nome), "${contagem(g.faixas.size, "faixa", "faixas")} · ${g.nome.trimEnd('/')}", glyph = G.Pasta) {
@@ -287,7 +308,7 @@ private fun AbaPastas(vm: AppViewModel) {
             }
             item { EspacoRolagem(estado) }
         }
-        BarraTopo("Pastas", contagem(vm.pastas.size, "pasta", "pastas"), estado, aoBuscar = { vm.ir(Tela.Pesquisa) },
+        BarraAba("Pastas", contagem(vm.pastas.size, "pasta", "pastas"), estado, aoBuscar = { vm.ir(Tela.Pesquisa) },
             acoes = { BotaoIcone(G.Ajustes, { vm.ir(Tela.Pastas) }, descricao = "Escolher pastas") })
     }
 }

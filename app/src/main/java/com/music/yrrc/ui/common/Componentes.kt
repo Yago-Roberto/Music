@@ -8,6 +8,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
@@ -26,6 +27,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -78,7 +80,6 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -100,7 +101,8 @@ import androidx.compose.ui.window.DialogProperties
  */
 @Composable
 fun margemLateral(): Dp {
-    val w = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+    if (LocalContorno.current != null) return 0.dp
+    val w = with(LocalDensity.current) { tamanhoJanela().width.toDp() }
     return when { w >= 960.dp -> w * 0.125f; w >= 600.dp -> w * 0.05f; else -> 0.dp }
 }
 
@@ -286,6 +288,25 @@ fun BarraPilula(itens: List<ItemBarra>, selecionado: Int, aoTocar: (Int) -> Unit
     }
 }
 
+/** Abas em pílula que dividem a largura por igual, com o destaque que desliza. */
+@Composable
+fun Abas(nomes: List<String>, escolhida: Int, modifier: Modifier = Modifier, aoTocar: (Int) -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    val x by animateFloatAsState(escolhida.toFloat(), spring(0.8f, Spring.StiffnessMediumLow), label = "aba")
+    val fundo = if (cs.background.luminance() < 0.5f) cs.onBackground.copy(alpha = 0.2f) else cs.surfaceContainerLowest
+    Row(modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(24.dp)).background(cs.onBackground.copy(alpha = 0.08f)).padding(4.dp).drawBehind {
+        val l = size.width / nomes.size
+        drawRoundRect(fundo, Offset(l * x, 0f), Size(l, size.height), CornerRadius(size.height / 2))
+    }) {
+        nomes.forEachIndexed { i, n ->
+            val sel = i == escolhida
+            Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(20.dp)).selectable(sel, role = Role.Tab) { aoTocar(i) }, contentAlignment = Alignment.Center) {
+                Text(n, fontSize = 15.sp, fontWeight = if (sel) FontWeight.Medium else FontWeight.Normal, color = if (sel) cs.onBackground else cs.onSurfaceVariant, maxLines = 1)
+            }
+        }
+    }
+}
+
 /** Ícone com rótulo das barras em pílula. Selecionado, ganha o destaque leve. [texto] entra no lugar do ícone. */
 @Composable
 fun ItemPilula(g: G, rotulo: String, sel: Boolean, cor: Color, modifier: Modifier, toque: Modifier, destaque: Boolean = sel, texto: String? = null) {
@@ -316,18 +337,19 @@ class MedidasTopo(val topo: Float, val barra: Float, val total: Float) {
 
 /**
  * A barra só expande quando a tela tem mais de 580dp de altura e não é um celular deitado,
- * como manda o guia da One UI.
+ * como manda o guia da One UI. Ao lado do player a lista tem menos espaço, e a barra já nasce recolhida.
  */
 @Composable
 fun medidasTopo(): MedidasTopo {
     val dens = LocalDensity.current
-    val janela = LocalWindowInfo.current.containerSize
+    val janela = tamanhoJanela()
     val topo = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    return remember(janela, topo, dens) {
+    val inteira = LocalContorno.current == null
+    return remember(janela, topo, dens, inteira) {
         with(dens) {
             val hDp = janela.height / density
             val wDp = janela.width / density
-            val expande = hDp >= 580f && (hDp > wDp || wDp >= 840f)
+            val expande = inteira && hDp >= 580f && (hDp > wDp || wDp >= 840f)
             val t = topo.toPx(); val b = ALTURA_BARRA.toPx()
             val total = if (expande) maxOf(janela.height * FRACAO_EXPANDIDA, t + b) else t + b
             MedidasTopo(t, b, total)
@@ -371,6 +393,7 @@ fun BarraTopo(titulo: String, apoio: String?, estado: LazyListState, modifier: M
     val cs = MaterialTheme.colorScheme
     val m = medidasTopo()
     val progresso = progressoTitulo(estado)
+    val emPagina = LocalContorno.current != null
     val dens = LocalDensity.current
     LaunchedEffect(estado, m.faixa) {
         val faixa = m.faixa
@@ -387,7 +410,10 @@ fun BarraTopo(titulo: String, apoio: String?, estado: LazyListState, modifier: M
     val alturaTotalDp = with(dens) { m.total.toDp() }
     Layout(
         content = {
-            Box(Modifier.fillMaxWidth().height(alturaBarraDp).graphicsLayer { alpha = progresso.value }.sombraDoTopo())
+            Box(Modifier.fillMaxWidth().height(alturaBarraDp).graphicsLayer {
+                // Ao lado do player a barra já nasce recolhida: a sombra só aparece quando algo passa atrás dela
+                alpha = if (!emPagina) progresso.value else if (estado.firstVisibleItemIndex > 0) 1f else (estado.firstVisibleItemScrollOffset / 24.dp.toPx()).coerceIn(0f, 1f)
+            }.sombraDoTopo())
             Row(
                 Modifier.fillMaxWidth().height(ALTURA_BARRA).padding(start = 14.dp, end = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -510,11 +536,13 @@ fun Dialogo(
     text: (@Composable () -> Unit)? = null,
 ) {
     val cs = MaterialTheme.colorScheme
-    val janela = LocalWindowInfo.current.containerSize
+    val janela = tamanhoJanela()
     val dens = LocalDensity.current
     val emPe = janela.height >= janela.width
     val telaGrande = with(dens) { minOf(janela.width, janela.height) / density } >= 600f
     val fracao = when { !telaGrande && emPe -> 1f; !telaGrande -> 0.6f; emPe -> 0.6f; else -> 0.375f }
+    // Num dobrável aberto a fração sozinha deixaria o diálogo estreito demais
+    val largura = with(dens) { maxOf(janela.width.toDp() * fracao, minOf(janela.width.toDp(), 380.dp)) }
     val entrada = remember { MutableTransitionState(false).apply { targetState = true } }
     Dialog(onDismissRequest, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Box(
@@ -523,7 +551,7 @@ fun Dialogo(
         ) {
             AnimatedVisibility(entrada, enter = slideInVertically { it / 2 } + fadeIn()) {
                 Column(
-                    modifier.fillMaxWidth(fracao).navigationBarsPadding().imePadding().padding(bottom = 8.dp)
+                    modifier.width(largura).navigationBarsPadding().imePadding().padding(bottom = 8.dp)
                         .clip(RoundedCornerShape(26.dp)).background(cs.surfaceContainer)
                         .clickable(interactionSource = null, indication = null) {}
                         .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 10.dp),

@@ -59,6 +59,9 @@ sealed interface Tela {
 /** Telas que sobem de baixo, como parte do player. */
 val Tela.doPlayer: Boolean get() = this is Tela.Tocando || this is Tela.Letra || this is Tela.Fila || this is Tela.Som || this is Tela.Equalizador
 
+/** O que a tela grande mostra ao lado da capa. */
+enum class Pagina(val rotulo: String, val tela: Tela) { LETRA("Letra", Tela.Letra), FILA("Fila", Tela.Fila), SOM("Som", Tela.Som) }
+
 /** Uma lista pronta para a tela: título, linha de apoio e faixas. */
 data class Conteudo(val titulo: String, val apoio: String, val faixas: List<Faixa>, val capa: Faixa?)
 
@@ -71,6 +74,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var abaBiblioteca by mutableStateOf(Aba.Faixas)
     /** A pílula do player com letra, fila, som e velocidade. Começa fechada toda vez que o player abre. */
     var acoesAbertas by mutableStateOf(false)
+    /** Página ao lado da capa nas telas grandes, e a do painel à direita da biblioteca no tablet. */
+    private var pagina by mutableStateOf(Pagina.LETRA)
+    var painel by mutableStateOf(Pagina.FILA)
 
     var permitido by mutableStateOf(temPermissao()); private set
     var carregando by mutableStateOf(true); private set
@@ -157,6 +163,37 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         pilha.removeAt(pilha.lastIndex)
         return true
+    }
+
+    /** Nas telas grandes o player e o editor de letra cobrem a tela toda; o resto abre dentro da biblioteca. */
+    val cobre: Boolean get() = when (tela) {
+        Tela.Tocando, Tela.Letra, Tela.Fila, is Tela.EditarLetra -> true
+        Tela.Som, Tela.Equalizador -> Tela.Tocando in pilha
+        else -> false
+    }
+
+    /** A página à vista. Uma tela do player aberta antes de o aparelho desdobrar vira a página dela. */
+    val paginaAtual: Pagina get() = when (tela) {
+        Tela.Letra -> Pagina.LETRA
+        Tela.Fila -> Pagina.FILA
+        Tela.Som, Tela.Equalizador -> Pagina.SOM
+        else -> pagina
+    }
+
+    /** Abre o player na página [p], sem empilhar telas: o voltar fecha tudo de uma vez. */
+    fun mostrar(p: Pagina) {
+        pagina = p
+        if (Tela.Tocando !in pilha) acoesAbertas = false
+        while (pilha.last().doPlayer && pilha.last() != Tela.Tocando) pilha.removeAt(pilha.lastIndex)
+        if (tela != Tela.Tocando) pilha += Tela.Tocando
+    }
+
+    /** O menu das telas grandes sempre parte da raiz, para as telas não se amontoarem. */
+    fun abrirDoMenu(novaAba: Int = aba, t: Tela? = null) {
+        selecao.clear()
+        while (pilha.size > 1) pilha.removeAt(pilha.lastIndex)
+        aba = novaAba
+        if (t != null) pilha += t
     }
 
     /** Fecha o player e as telas dele de uma vez. */

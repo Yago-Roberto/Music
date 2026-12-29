@@ -15,8 +15,8 @@ android {
         applicationId = "com.music.yrrc"
         minSdk = 31
         targetSdk = 37
-        versionCode = 102
-        versionName = "1.0.2"
+        versionCode = 110
+        versionName = "1.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -73,6 +73,7 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.session)
+    implementation(libs.androidx.window)
     implementation(libs.haze)
     implementation(libs.haze.blur)
     implementation(libs.reorderable)

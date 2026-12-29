@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -49,6 +50,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -123,7 +125,7 @@ fun corDestaque(): Color {
 
 /** Fundo das telas do player: a cor da capa no alto e, com a música tocando, um brilho atrás dos botões. */
 @Composable
-fun FundoPlayer(conteudo: @Composable () -> Unit) {
+fun FundoPlayer(modifier: Modifier = Modifier, comBrilho: Boolean = true, conteudo: @Composable () -> Unit) {
     val cs = MaterialTheme.colorScheme
     val escuro = cs.background.luminance() < 0.5f
     val capa = corDaCapa(Motor.atual) ?: cs.primary
@@ -132,8 +134,8 @@ fun FundoPlayer(conteudo: @Composable () -> Unit) {
     val forca = animateFloatAsState(if (Motor.tocando) 1f else 0f, tween(if (Motor.tocando) 700 else 450), label = "forca")
     // Some da tela quando apaga, para o app não desenhar à toa com a música pausada
     val aceso by remember { derivedStateOf { forca.value > 0.01f } }
-    Box(Modifier.fillMaxSize().background(cs.background).background(Brush.verticalGradient(0f to tom, 0.5f to cs.background))) {
-        if (aceso) Brilho(brilho, if (escuro) 0.34f else 0.4f) { forca.value }
+    Box(modifier.fillMaxSize().background(cs.background).background(Brush.verticalGradient(0f to tom, 0.5f to cs.background))) {
+        if (aceso && comBrilho) Brilho(brilho, if (escuro) 0.34f else 0.4f) { forca.value }
         conteudo()
     }
 }
@@ -162,12 +164,12 @@ private fun Color.vizinha(): Color {
     return Color.hsv((hsv[0] + 38f) % 360f, hsv[1] * 0.8f, hsv[2])
 }
 
-/** Linha de cima das telas do player: fechar, de onde toca e o menu. */
+/** Linha de cima das telas do player: fechar, de onde toca e o menu. Sem [aoFechar] no player que fica à vista ao lado da lista. */
 @Composable
-fun TopoPlayer(sobre: String, titulo: String, aoFechar: () -> Unit, acao: (@Composable () -> Unit)? = null) {
+fun TopoPlayer(sobre: String, titulo: String, aoFechar: (() -> Unit)?, acao: (@Composable () -> Unit)? = null) {
     val cs = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp).height(56.dp), verticalAlignment = Alignment.CenterVertically) {
-        BotaoIcone(G.ChevronDown, aoFechar, descricao = "Fechar")
+        if (aoFechar != null) BotaoIcone(G.ChevronDown, aoFechar, descricao = "Fechar") else Spacer(Modifier.width(44.dp))
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(sobre, fontSize = 12.sp, color = cs.onSurfaceVariant, maxLines = 1)
             Text(titulo, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = cs.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -176,77 +178,99 @@ fun TopoPlayer(sobre: String, titulo: String, aoFechar: () -> Unit, acao: (@Comp
     }
 }
 
-/** Progresso da faixa que está no player do app. */
+/** Progresso da faixa que está no player do app. [emLinha]: com os tempos dos lados, para a barra do tablet. */
 @Composable
-fun Progresso(modifier: Modifier = Modifier) {
+fun Progresso(modifier: Modifier = Modifier, emLinha: Boolean = false) {
     @Suppress("UNUSED_VARIABLE") val t = Motor.tique
-    BarraTempo(Motor.player.currentPosition, Motor.player.duration.takeIf { it > 0 } ?: Motor.atual?.duracao ?: 0L, corDestaque(), Motor::ir, modifier)
+    BarraTempo(Motor.player.currentPosition, Motor.player.duration.takeIf { it > 0 } ?: Motor.atual?.duracao ?: 0L, corDestaque(), Motor::ir, modifier, emLinha)
 }
 
 /** Barra de progresso com os tempos. Arrastar só busca ao soltar. */
 @Composable
-fun BarraTempo(agora: Long, dur: Long, cor: Color, aoBuscar: (Long) -> Unit, modifier: Modifier = Modifier) {
+fun BarraTempo(agora: Long, dur: Long, cor: Color, aoBuscar: (Long) -> Unit, modifier: Modifier = Modifier, emLinha: Boolean = false) {
     val cs = MaterialTheme.colorScheme
     var arrastando by remember { mutableStateOf(false) }
     var valor by remember { mutableFloatStateOf(0f) }
     val pos = if (arrastando) (valor * dur).toLong() else agora
-    Column(modifier) {
-        BarraValor(
-            if (arrastando) valor else if (dur > 0) (pos.toFloat() / dur).coerceIn(0f, 1f) else 0f,
-            { arrastando = true; valor = it }, "Posição na faixa",
-            aoSoltar = { aoBuscar((valor * dur).toLong()); arrastando = false },
-            cor = cor, falado = "${tempo(pos)} de ${tempo(dur)}",
-        )
+    @Composable
+    fun Barra(m: Modifier) = BarraValor(
+        if (arrastando) valor else if (dur > 0) (pos.toFloat() / dur).coerceIn(0f, 1f) else 0f,
+        { arrastando = true; valor = it }, "Posição na faixa", m,
+        aoSoltar = { aoBuscar((valor * dur).toLong()); arrastando = false },
+        cor = cor, falado = "${tempo(pos)} de ${tempo(dur)}",
+    )
+    @Composable
+    fun Tempo(ms: Long) = Text(tempo(ms), fontSize = 12.sp, color = cs.onSurfaceVariant, maxLines = 1, softWrap = false)
+    if (emLinha) Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Tempo(pos)
+        Barra(Modifier.weight(1f))
+        Tempo(dur)
+    } else Column(modifier) {
+        Barra(Modifier)
         Row(Modifier.fillMaxWidth().padding(horizontal = 9.dp)) {
-            Text(tempo(pos), fontSize = 12.sp, color = cs.onSurfaceVariant)
+            Tempo(pos)
             Spacer(Modifier.weight(1f))
-            Text(tempo(dur), fontSize = 12.sp, color = cs.onSurfaceVariant)
+            Tempo(dur)
         }
     }
 }
 
 /**
  * Botões do player no desenho do Gravador de voz: o de tocar é branco e a setinha abre a pílula com as outras
- * ações logo acima. "Velocidade" troca as ações pela barra ali mesmo.
+ * ações logo acima. "Velocidade" troca as ações pela barra ali mesmo. [aqui] é a página à vista e [aoPagina] troca
+ * de página; no celular cada uma é uma tela. Na [mesa] os botões crescem e a pílula fica embaixo deles.
  */
 @Composable
-fun PainelPlayer(vm: AppViewModel, naLetra: Boolean = false) {
-    val cs = MaterialTheme.colorScheme
-    val aberta = vm.acoesAbertas
+fun PainelPlayer(
+    vm: AppViewModel, aqui: Pagina? = null, aoPagina: (Pagina) -> Unit = { if (it == aqui) vm.voltar() else vm.ir(it.tela) },
+    aberta: Boolean = vm.acoesAbertas, aoAbrir: (Boolean) -> Unit = { vm.acoesAbertas = it }, mesa: Boolean = false,
+) {
     var velocidade by remember { mutableStateOf(false) }
     BackHandler(aberta && velocidade) { velocidade = false }
-    val giro by animateFloatAsState(if (aberta) 180f else 0f, spring(0.7f, Spring.StiffnessMediumLow), label = "giro")
-    // A pílula nasce da setinha, no canto de baixo
-    val canto = TransformOrigin(0.92f, 1f)
-    Column(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        AnimatedVisibility(
-            aberta,
-            enter = expandVertically(spring(0.85f, Spring.StiffnessMediumLow), clip = false) + scaleIn(spring(0.75f, Spring.StiffnessMediumLow), 0.4f, canto) + fadeIn(tween(160)),
-            exit = shrinkVertically(tween(240), clip = false) + scaleOut(tween(220), 0.4f, canto) + fadeOut(tween(160)),
+    // A pílula nasce da setinha, que fica do lado dela
+    val canto = TransformOrigin(0.92f, if (mesa) 0f else 1f)
+    @Composable
+    fun ColumnScope.Pilula() = AnimatedVisibility(
+        aberta,
+        enter = expandVertically(spring(0.85f, Spring.StiffnessMediumLow), clip = false) + scaleIn(spring(0.75f, Spring.StiffnessMediumLow), 0.4f, canto) + fadeIn(tween(160)),
+        exit = shrinkVertically(tween(240), clip = false) + scaleOut(tween(220), 0.4f, canto) + fadeOut(tween(160)),
+    ) {
+        Box(
+            Modifier.padding(start = 16.dp, end = 16.dp, top = if (mesa) 24.dp else 8.dp).widthIn(max = 420.dp).fillMaxWidth()
+                .shadow(6.dp, RoundedCornerShape(33.dp), ambientColor = Color.Black.copy(alpha = 0.12f), spotColor = Color.Black.copy(alpha = 0.12f))
+                .clip(RoundedCornerShape(33.dp)).background(superficiePlayer()).padding(7.dp),
         ) {
-            Box(
-                Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).widthIn(max = 420.dp).fillMaxWidth()
-                    .shadow(6.dp, RoundedCornerShape(33.dp), ambientColor = Color.Black.copy(alpha = 0.12f), spotColor = Color.Black.copy(alpha = 0.12f))
-                    .clip(RoundedCornerShape(33.dp)).background(superficiePlayer()).padding(7.dp),
-            ) {
-                AnimatedContent(velocidade, transitionSpec = {
-                    (fadeIn(tween(200, 60)) + scaleIn(tween(240), 0.92f)) togetherWith fadeOut(tween(120))
-                }, label = "acoes") { v -> if (v) BarraVelocidade() else AcoesPlayer(vm, naLetra) { velocidade = true } }
-            }
+            AnimatedContent(velocidade, transitionSpec = {
+                (fadeIn(tween(200, 60)) + scaleIn(tween(240), 0.92f)) togetherWith fadeOut(tween(120))
+            }, label = "acoes") { v -> if (v) BarraVelocidade() else AcoesPlayer(aqui, aoPagina) { velocidade = true } }
         }
-        Spacer(Modifier.height(12.dp))
-        val destaque = corDestaque()
-        Row(Modifier.widthIn(max = 420.dp).fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            BotaoIcone(G.Aleatorio, Motor::alternarAleatorio, tint = if (Motor.aleatorio) destaque else cs.onBackground.copy(alpha = 0.5f), tamanho = 48.dp,
-                descricao = if (Motor.aleatorio) "Ordem aleatória ligada" else "Ordem aleatória desligada")
-            BotaoIcone(G.Anterior, Motor::anterior, tamanho = 52.dp)
-            BotaoTocar()
-            BotaoIcone(G.Proxima, Motor::proxima, tamanho = 52.dp)
-            BotaoIcone(G.ChevronUp, { velocidade = false; vm.acoesAbertas = !aberta }, Modifier.graphicsLayer { rotationZ = giro }, tamanho = 48.dp,
+    }
+    val botoes = @Composable { BotoesPlayer(aberta, { velocidade = false; aoAbrir(!aberta) }, mesa) }
+    Column(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (mesa) { botoes(); Pilula() } else { Pilula(); Spacer(Modifier.height(12.dp)); botoes() }
+    }
+}
+
+@Composable
+private fun BotoesPlayer(aberta: Boolean, aoAbrir: () -> Unit, mesa: Boolean) {
+    val giro by animateFloatAsState(if (aberta) 180f else 0f, spring(0.7f, Spring.StiffnessMediumLow), label = "giro")
+    BoxWithConstraints(Modifier.widthIn(max = if (mesa) 560.dp else 420.dp).fillMaxWidth()) {
+        // Na página de um dobrável estreito a margem cede antes dos botões
+        val margem = ((maxWidth - 272.dp) / 2).coerceIn(0.dp, 16.dp)
+        Row(Modifier.fillMaxWidth().padding(horizontal = margem), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            BotaoAleatorio(48.dp)
+            BotaoIcone(G.Anterior, Motor::anterior, tamanho = if (mesa) 60.dp else 52.dp)
+            BotaoTocar(if (mesa) 84.dp else 72.dp)
+            BotaoIcone(G.Proxima, Motor::proxima, tamanho = if (mesa) 60.dp else 52.dp)
+            BotaoIcone(G.ChevronUp, aoAbrir, Modifier.graphicsLayer { rotationZ = giro }, tamanho = 48.dp,
                 descricao = if (aberta) "Fechar as ações" else "Abrir as ações")
         }
     }
 }
+
+@Composable
+fun BotaoAleatorio(tamanho: Dp) = BotaoIcone(G.Aleatorio, Motor::alternarAleatorio, tint = if (Motor.aleatorio) corDestaque() else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
+    tamanho = tamanho, descricao = if (Motor.aleatorio) "Ordem aleatória ligada" else "Ordem aleatória desligada")
 
 /** Cor do botão de tocar e da pílula: branca no claro, cinza elevado no escuro. */
 @Composable
@@ -256,30 +280,28 @@ private fun superficiePlayer(): Color {
 }
 
 @Composable
-private fun BotaoTocar() {
+fun BotaoTocar(lado: Dp) {
     val toque = remember { MutableInteractionSource() }
     val nome = if (Motor.tocando) "Pausar" else "Tocar"
     Box(
-        Modifier.cede(toque, 0.92f).size(72.dp)
+        Modifier.cede(toque, 0.92f).size(lado)
             .shadow(8.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.18f), spotColor = Color.Black.copy(alpha = 0.18f))
             .clip(CircleShape).background(superficiePlayer())
             .clickable(toque, LocalIndication.current, role = Role.Button, onClick = Motor::alternarPlay)
             .semantics { contentDescription = nome },
         contentAlignment = Alignment.Center,
-    ) { GlyphVivo(if (Motor.tocando) G.Pause else G.Play, MaterialTheme.colorScheme.onBackground, 30.dp) }
+    ) { GlyphVivo(if (Motor.tocando) G.Pause else G.Play, MaterialTheme.colorScheme.onBackground, if (lado < 60.dp) 24.dp else 30.dp) }
 }
 
 @Composable
-private fun AcoesPlayer(vm: AppViewModel, naLetra: Boolean, aoVelocidade: () -> Unit) {
+private fun AcoesPlayer(aqui: Pagina?, aoPagina: (Pagina) -> Unit, aoVelocidade: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     val destaque = corDestaque()
     @Composable
-    fun RowScope.Item(g: G, rotulo: String, ligado: Boolean = false, aqui: Boolean = false, texto: String? = null, largura: Float = 1f, f: () -> Unit) =
-        ItemPilula(g, rotulo, aqui, if (ligado) destaque else cs.onBackground, Modifier.weight(largura), Modifier.clickable(role = Role.Button, onClick = f), texto = texto)
+    fun RowScope.Item(g: G, rotulo: String, ligado: Boolean = false, sel: Boolean = false, texto: String? = null, largura: Float = 1f, f: () -> Unit) =
+        ItemPilula(g, rotulo, sel, if (ligado) destaque else cs.onBackground, Modifier.weight(largura), Modifier.clickable(role = Role.Button, onClick = f), texto = texto)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        Item(G.Letra, "Letra", aqui = naLetra) { if (naLetra) vm.voltar() else vm.ir(Tela.Letra) }
-        Item(G.Playlist, "Fila") { vm.ir(Tela.Fila) }
-        Item(G.Equalizador, "Som") { vm.ir(Tela.Som) }
+        Pagina.entries.forEach { p -> Item(GLYPH_PAGINA.getValue(p), p.rotulo, sel = p == aqui) { aoPagina(p) } }
         Item(
             if (Motor.repeticao == Player.REPEAT_MODE_ONE) G.RepetirUma else G.Repetir,
             when (Motor.repeticao) { Player.REPEAT_MODE_ONE -> "Esta faixa"; Player.REPEAT_MODE_ALL -> "A fila"; else -> "Repetir" },
@@ -288,6 +310,8 @@ private fun AcoesPlayer(vm: AppViewModel, naLetra: Boolean, aoVelocidade: () -> 
         Item(G.Velocidade, "Velocidade", ligado = Ajustes.velocidade != 1f, texto = textoVelocidade(), largura = 1.3f, f = aoVelocidade)
     }
 }
+
+private val GLYPH_PAGINA = mapOf(Pagina.LETRA to G.Letra, Pagina.FILA to G.Playlist, Pagina.SOM to G.Equalizador)
 
 private fun textoVelocidade() = (if (Math.round(Ajustes.velocidade * 100) % 10 == 0) "%.1fx" else "%.2fx").format(Ajustes.velocidade).replace('.', ',')
 
@@ -318,63 +342,112 @@ fun BarraPlayer(itens: List<Triple<G, String, () -> Unit>>, ativo: Int = -1, mod
 
 @Composable
 fun Tocando(vm: AppViewModel) {
-    val ctx = LocalContext.current
-    val cs = MaterialTheme.colorScheme
     val f = Motor.atual
+    if (f == null) { LaunchedEffect(Unit) { vm.fecharPlayer() }; return }
+    FundoPlayer {
+        MeioAberto(
+            emCima = { Column(Modifier.fillMaxSize()) { TopoECapa(vm, f, vm::fecharPlayer) } },
+            embaixo = { aberta, aoAbrir -> FaixaPlayer(vm, f); PainelPlayer(vm, aberta = aberta, aoAbrir = aoAbrir) },
+        ) { ColunaPlayer(vm, f, vm::fecharPlayer, Modifier.fillMaxSize().navigationBarsPadding()) { PainelPlayer(vm) } }
+    }
+}
+
+/**
+ * Num aparelho tipo flip meio aberto, parte a tela na dobra: [emCima] fica de pé e [embaixo] deitado na mesa, com a
+ * pílula das ações já aberta, porque sobra lugar. Nos outros casos desenha a tela [inteira].
+ */
+@Composable
+fun MeioAberto(emCima: @Composable () -> Unit, embaixo: @Composable ColumnScope.(aberta: Boolean, aoAbrir: (Boolean) -> Unit) -> Unit, inteira: @Composable () -> Unit) {
+    val meia = LocalMeiaDobra.current
+    if (meia == null) { inteira(); return }
+    var aberta by remember { mutableStateOf(true) }
+    Column(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxWidth().height(meia.inicio)) { emCima() }
+        Spacer(Modifier.height(meia.fim - meia.inicio))
+        Column(Modifier.fillMaxWidth().weight(1f).navigationBarsPadding(), verticalArrangement = Arrangement.SpaceEvenly) { embaixo(aberta) { aberta = it } }
+    }
+}
+
+/** O player numa coluna só: de onde toca, a capa, a faixa e os botões. */
+@Composable
+fun ColunaPlayer(vm: AppViewModel, f: Faixa, aoFechar: (() -> Unit)?, modifier: Modifier, aoTocarCapa: (() -> Unit)? = null, painel: @Composable () -> Unit) {
+    Column(modifier) {
+        TopoECapa(vm, f, aoFechar, aoTocarCapa)
+        FaixaPlayer(vm, f)
+        painel()
+    }
+}
+
+/** O cabeçalho e, no espaço que sobrar da coluna, a capa. */
+@Composable
+private fun ColumnScope.TopoECapa(vm: AppViewModel, f: Faixa, aoFechar: (() -> Unit)?, aoTocarCapa: (() -> Unit)? = null) {
     var menu by remember { mutableStateOf(false) }
     var velocidade by remember { mutableStateOf(false) }
     var timer by remember { mutableStateOf(false) }
-    var saida by remember { mutableStateOf(false) }
-    if (f == null) { androidx.compose.runtime.LaunchedEffect(Unit) { vm.fecharPlayer() }; return }
-    val formato by produceState("", f.id) { value = if (f.id < 0) f.formato else withContext(Dispatchers.IO) { Arquivos.formato(ctx, f) } }
-
     if (menu) MenuFaixa(vm, f, { menu = false }) {
         ItemFolha(G.Velocidade, "Velocidade e tom") { menu = false; velocidade = true }
         ItemFolha(G.Timer, "Desligar depois de") { menu = false; timer = true }
     }
     if (velocidade) VelocidadeDialogo { velocidade = false }
     if (timer) TimerDialogo { timer = false }
-    if (saida) SaidaDialogo { saida = false }
+    TopoPlayer("Tocando de", Motor.origem, aoFechar) { BotaoIcone(G.More, { menu = true }) }
+    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+        CapaGrande(f, minOf(maxWidth - 48.dp, maxHeight - 16.dp, LADO_MAXIMO), aoTocarCapa)
+    }
+}
 
-    FundoPlayer {
-        Column(Modifier.fillMaxSize().navigationBarsPadding()) {
-            TopoPlayer("Tocando de", Motor.origem, vm::fecharPlayer) { BotaoIcone(G.More, { menu = true }) }
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                CapaGrande(f, minOf(maxWidth - 48.dp, maxHeight - 16.dp))
-            }
-            Column(Modifier.padding(horizontal = 24.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    AnimatedContent(f, Modifier.weight(1f), transitionSpec = { fadeIn(tween(260, 80)) togetherWith fadeOut(tween(120)) }, contentKey = { it.id }, label = "titulo") { x ->
-                        Column {
-                            Text(x.titulo, Modifier.basicMarquee(), fontSize = 24.sp, fontWeight = FontWeight.Medium, color = cs.onBackground, maxLines = 1)
-                            Text(listOf(x.artista, x.album).filter { it.isNotEmpty() }.joinToString(" · "), fontSize = 15.sp, color = cs.onSurfaceVariant,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                    BotaoIcone(G.Saida, { saida = true })
-                    if (f.id >= 0) {
-                        val fav = Dados.favorita(f.id)
-                        BotaoIcone(if (fav) G.CoracaoCheio else G.Coracao, { Dados.alternarFavorita(f.id) }, Modifier.pulsa(fav, f.id), tint = if (fav) corDestaque() else cs.onBackground)
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
-                Progresso()
-                Spacer(Modifier.height(4.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                    if (formato.isNotEmpty()) Selo(formato)
-                    if (Motor.timerFim != null || Motor.timerFimDaFaixa) { Spacer(Modifier.width(6.dp)); Selo(if (Motor.timerFimDaFaixa) "Para no fim da faixa" else "Desliga ${relogio(Motor.timerFim!!)}") }
-                    // Com a pílula fechada, a velocidade diferente da normal aparece aqui
-                    if (!vm.acoesAbertas && Ajustes.velocidade != 1f) { Spacer(Modifier.width(6.dp)); Selo(textoVelocidade()) }
+/** No tablet em pé a capa pára de crescer antes de tomar a largura toda. */
+private val LADO_MAXIMO = 600.dp
+
+/** Título, saída de som, favorita, progresso e, com [selos], o formato do áudio. */
+@Composable
+fun FaixaPlayer(vm: AppViewModel, f: Faixa, modifier: Modifier = Modifier, selos: Boolean = true) {
+    val ctx = LocalContext.current
+    val cs = MaterialTheme.colorScheme
+    val formato by produceState("", f.id) { value = if (f.id < 0) f.formato else withContext(Dispatchers.IO) { Arquivos.formato(ctx, f) } }
+    Column(modifier.padding(horizontal = 24.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AnimatedContent(f, Modifier.weight(1f), transitionSpec = { fadeIn(tween(260, 80)) togetherWith fadeOut(tween(120)) }, contentKey = { it.id }, label = "titulo") { x ->
+                Column {
+                    Text(x.titulo, Modifier.basicMarquee(), fontSize = 24.sp, fontWeight = FontWeight.Medium, color = cs.onBackground, maxLines = 1)
+                    Text(listOf(x.artista, x.album).filter { it.isNotEmpty() }.joinToString(" · "), fontSize = 15.sp, color = cs.onSurfaceVariant,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            PainelPlayer(vm)
+            BotaoSaida()
+            BotaoFavorita(f)
+        }
+        Spacer(Modifier.height(10.dp))
+        Progresso()
+        if (!selos) return@Column
+        Spacer(Modifier.height(4.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+            if (formato.isNotEmpty()) Selo(formato)
+            if (Motor.timerFim != null || Motor.timerFimDaFaixa) { Spacer(Modifier.width(6.dp)); Selo(if (Motor.timerFimDaFaixa) "Para no fim da faixa" else "Desliga ${relogio(Motor.timerFim!!)}") }
+            // Com a pílula fechada, a velocidade diferente da normal aparece aqui
+            if (!vm.acoesAbertas && Ajustes.velocidade != 1f) { Spacer(Modifier.width(6.dp)); Selo(textoVelocidade()) }
         }
     }
 }
 
-/** Capa do player: acompanha o dedo para trocar de faixa, entra pelo lado certo e encolhe um pouco na pausa. */
 @Composable
-private fun CapaGrande(f: Faixa, lado: Dp) {
+fun BotaoSaida() {
+    var aberta by remember { mutableStateOf(false) }
+    if (aberta) SaidaDialogo { aberta = false }
+    BotaoIcone(G.Saida, { aberta = true })
+}
+
+/** O coração. Arquivos de fora da biblioteca não têm como ser favoritos. */
+@Composable
+fun BotaoFavorita(f: Faixa) {
+    if (f.id < 0) return
+    val fav = Dados.favorita(f.id)
+    BotaoIcone(if (fav) G.CoracaoCheio else G.Coracao, { Dados.alternarFavorita(f.id) }, Modifier.pulsa(fav, f.id), tint = if (fav) corDestaque() else MaterialTheme.colorScheme.onBackground)
+}
+
+/** Capa do player: acompanha o dedo para trocar de faixa, entra pelo lado certo e encolhe um pouco na pausa. [aoTocar] abre o player em tela cheia. */
+@Composable
+fun CapaGrande(f: Faixa, lado: Dp, aoTocar: (() -> Unit)? = null) {
     val escopo = rememberCoroutineScope()
     val arrasto = remember { Animatable(0f) }
     val escala by animateFloatAsState(if (Motor.tocando) 1f else 0.93f, spring(0.7f, Spring.StiffnessLow), label = "escala")
@@ -390,7 +463,7 @@ private fun CapaGrande(f: Faixa, lado: Dp) {
                     c.consume()
                     escopo.launch { arrasto.snapTo(arrasto.value + d * 0.8f) }
                 }
-            },
+            }.then(if (aoTocar != null) Modifier.clickable(interactionSource = null, indication = null, onClickLabel = "Abrir o player", role = Role.Button, onClick = aoTocar) else Modifier),
         propagateMinConstraints = true,
     ) {
         AnimatedContent(f to Motor.indice, transitionSpec = {

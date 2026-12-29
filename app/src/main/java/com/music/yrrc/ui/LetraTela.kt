@@ -55,99 +55,131 @@ import androidx.compose.ui.unit.sp
 import com.music.yrrc.data.Ajustes
 import com.music.yrrc.data.Arquivos
 import com.music.yrrc.data.Dados
+import com.music.yrrc.data.Faixa
 import com.music.yrrc.data.Letra
 import com.music.yrrc.player.Motor
 import com.music.yrrc.ui.common.BotaoIcone
 import com.music.yrrc.ui.common.Dialogo
 import com.music.yrrc.ui.common.FormaCapa
 import com.music.yrrc.ui.common.G
+import com.music.yrrc.ui.common.LocalNaPagina
+import com.music.yrrc.ui.common.desvanece
 import com.music.yrrc.ui.common.viaja
 import com.music.yrrc.ui.common.vidro
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/** A letra da faixa, lida do arquivo ou da edição guardada no app. */
+@Composable
+fun letraDe(f: Faixa): Letra? {
+    val ctx = LocalContext.current
+    val letra by produceState<Letra?>(null, f.id, Dados.letras[f.id], Ajustes.pastaLetras) { value = withContext(Dispatchers.IO) { Arquivos.letra(ctx, f) } }
+    return letra
+}
+
 @Composable
 fun TelaLetra(vm: AppViewModel) {
-    val ctx = LocalContext.current
-    val cs = MaterialTheme.colorScheme
     val f = Motor.atual
     if (f == null) { LaunchedEffect(Unit) { vm.fecharPlayer() }; return }
-    val editada = Dados.letras[f.id]
-    val letra by produceState<Letra?>(null, f.id, editada, Ajustes.pastaLetras) { value = withContext(Dispatchers.IO) { Arquivos.letra(ctx, f) } }
+    val letra = letraDe(f)
+    val versos = @Composable { m: Modifier ->
+        TopoPlayer("Letra", when { letra == null -> "Sem letra"; letra.sincronizada -> "Sincronizada"; else -> "Sem sincronização" }, vm::fecharPlayer)
+        FaixaLetra(f, letra)
+        CorpoLetra(vm, f, letra, m)
+    }
+    FundoPlayer {
+        MeioAberto(
+            emCima = { Column(Modifier.fillMaxSize()) { versos(Modifier.weight(1f)) } },
+            embaixo = { aberta, aoAbrir -> Progresso(Modifier.padding(horizontal = 24.dp)); PainelPlayer(vm, Pagina.LETRA, aberta = aberta, aoAbrir = aoAbrir) },
+        ) {
+            Column(Modifier.fillMaxSize().navigationBarsPadding()) {
+                versos(Modifier.weight(1f))
+                Progresso(Modifier.padding(horizontal = 24.dp))
+                PainelPlayer(vm, Pagina.LETRA)
+            }
+        }
+    }
+}
+
+@Composable
+private fun FaixaLetra(f: Faixa, letra: Letra?) {
+    val cs = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Capa(f, 48.dp, Modifier.viaja("capa"), forma = FormaCapa)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(f.titulo, fontSize = 17.sp, fontWeight = FontWeight.Medium, color = cs.onBackground, maxLines = 1)
+            Text(f.artista, fontSize = 13.sp, color = cs.onSurfaceVariant, maxLines = 1)
+        }
+        letra?.let { Selo(it.selo) }
+    }
+}
+
+/** Os versos, que seguem a música, e os botões de editar e do tamanho do texto. */
+@Composable
+fun CorpoLetra(vm: AppViewModel, f: Faixa, letra: Letra?, modifier: Modifier = Modifier) {
+    val cs = MaterialTheme.colorScheme
     val estado = rememberLazyListState()
     @Suppress("UNUSED_VARIABLE") val t = Motor.tique
     val pos = Motor.player.currentPosition
     val atual = letra?.linhaEm(pos) ?: -1
+    // Numa página ou num painel a altura varia muito, então a linha atual fica numa fração dela
+    val naPagina = LocalNaPagina.current || LocalMeiaDobra.current != null
     val metade = with(LocalDensity.current) { 200.dp.roundToPx() }
     var tocouNaLista by remember { mutableStateOf(0L) }
 
     // Segue a linha atual, a não ser que a pessoa esteja rolando a letra
     LaunchedEffect(atual, letra) {
-        if (atual >= 0 && !estado.isScrollInProgress && System.currentTimeMillis() - tocouNaLista > 3000) estado.animateScrollToItem(atual, -metade)
+        if (atual >= 0 && !estado.isScrollInProgress && System.currentTimeMillis() - tocouNaLista > 3000)
+            estado.animateScrollToItem(atual, if (naPagina) -estado.layoutInfo.viewportSize.height * 2 / 5 else -metade)
     }
 
-    FundoPlayer {
-        Column(Modifier.fillMaxSize().navigationBarsPadding()) {
-            TopoPlayer("Letra", when { letra == null -> "Sem letra"; letra!!.sincronizada -> "Sincronizada"; else -> "Sem sincronização" }, vm::fecharPlayer)
-            Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Capa(f, 48.dp, Modifier.viaja("capa"), forma = FormaCapa)
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(f.titulo, fontSize = 17.sp, fontWeight = FontWeight.Medium, color = cs.onBackground, maxLines = 1)
-                    Text(f.artista, fontSize = 13.sp, color = cs.onSurfaceVariant, maxLines = 1)
-                }
-                letra?.let { Selo(it.selo) }
+    Box(modifier.fillMaxWidth()) {
+        val l = letra
+        if (l == null) {
+            Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Text("Esta faixa não tem letra", fontSize = 20.sp, color = cs.onBackground)
+                Spacer(Modifier.height(8.dp))
+                Text("O app procura a letra embutida no arquivo e um .lrc com o mesmo nome da música. Você também pode escrever uma.",
+                    fontSize = 14.sp, color = cs.onSurfaceVariant, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(18.dp))
+                if (f.id >= 0) BotaoPilula("Escrever letra", G.Pen, { vm.ir(Tela.EditarLetra(f.id)) }, cor = corDestaque())
             }
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                val l = letra
-                if (l == null) {
-                    Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                        Text("Esta faixa não tem letra", fontSize = 20.sp, color = cs.onBackground)
-                        Spacer(Modifier.height(8.dp))
-                        Text("O app procura a letra embutida no arquivo e um .lrc com o mesmo nome da música. Você também pode escrever uma.",
-                            fontSize = 14.sp, color = cs.onSurfaceVariant, textAlign = TextAlign.Center)
-                        Spacer(Modifier.height(18.dp))
-                        if (f.id >= 0) BotaoPilula("Escrever letra", G.Pen, { vm.ir(Tela.EditarLetra(f.id)) }, cor = corDestaque())
-                    }
-                } else {
-                    LazyColumn(Modifier.fillMaxSize(), state = estado, contentPadding = PaddingValues(start = 28.dp, end = 28.dp, top = 24.dp, bottom = 220.dp)) {
-                        itemsIndexed(l.linhas) { i, linha ->
-                            val ativa = i == atual
-                            val passada = l.sincronizada && i < atual
-                            val cor by animateColorAsState(when {
-                                !l.sincronizada -> cs.onBackground
-                                ativa -> cs.onBackground
-                                passada -> cs.onBackground.copy(alpha = 0.32f)
-                                else -> cs.onBackground.copy(alpha = 0.45f)
-                            }, label = "linha")
-                            val texto = if (ativa && linha.palavras.size > 1) buildAnnotatedString {
-                                linha.palavras.forEachIndexed { k, p ->
-                                    withStyle(SpanStyle(color = if (p.inicio <= pos) cs.onBackground else cs.onBackground.copy(alpha = 0.45f))) { append(p.texto) }
-                                    if (k < linha.palavras.lastIndex) append(' ')
-                                }
-                            } else buildAnnotatedString { append(linha.texto.ifEmpty { "♪" }) }
-                            Text(
-                                texto,
-                                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                                    .clickable(enabled = l.sincronizada) { tocouNaLista = 0; Motor.ir(linha.inicio) }
-                                    .padding(vertical = 8.dp),
-                                color = cor,
-                                fontSize = (if (l.sincronizada) Ajustes.tamanhoLetra else Ajustes.tamanhoLetra - 6).sp,
-                                lineHeight = ((if (l.sincronizada) Ajustes.tamanhoLetra else Ajustes.tamanhoLetra - 6) * 1.25f).sp,
-                                fontWeight = if (ativa) FontWeight.Bold else FontWeight.SemiBold,
-                            )
+        } else {
+            LazyColumn(Modifier.fillMaxSize().then(if (naPagina) Modifier.desvanece() else Modifier), state = estado, contentPadding = PaddingValues(start = 28.dp, end = 28.dp, top = 24.dp, bottom = 220.dp)) {
+                itemsIndexed(l.linhas) { i, linha ->
+                    val ativa = i == atual
+                    val passada = l.sincronizada && i < atual
+                    val cor by animateColorAsState(when {
+                        !l.sincronizada -> cs.onBackground
+                        ativa -> cs.onBackground
+                        passada -> cs.onBackground.copy(alpha = 0.32f)
+                        else -> cs.onBackground.copy(alpha = 0.45f)
+                    }, label = "linha")
+                    val texto = if (ativa && linha.palavras.size > 1) buildAnnotatedString {
+                        linha.palavras.forEachIndexed { k, p ->
+                            withStyle(SpanStyle(color = if (p.inicio <= pos) cs.onBackground else cs.onBackground.copy(alpha = 0.45f))) { append(p.texto) }
+                            if (k < linha.palavras.lastIndex) append(' ')
                         }
-                    }
-                }
-                Row(Modifier.align(Alignment.BottomEnd).padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (f.id >= 0) BotaoIcone(G.Pen, { vm.ir(Tela.EditarLetra(f.id)) }, Modifier.vidro(androidx.compose.foundation.shape.CircleShape, opacidade = 0.6f), descricao = "Editar letra")
-                    BotaoIcone(G.Fonte, {
-                        Ajustes.mudarTamanhoLetra(when (Ajustes.tamanhoLetra) { in 0..23 -> 28; in 24..29 -> 34; else -> 22 })
-                    }, Modifier.vidro(androidx.compose.foundation.shape.CircleShape, opacidade = 0.6f), descricao = "Tamanho do texto")
+                    } else buildAnnotatedString { append(linha.texto.ifEmpty { "♪" }) }
+                    Text(
+                        texto,
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                            .clickable(enabled = l.sincronizada) { tocouNaLista = 0; Motor.ir(linha.inicio) }
+                            .padding(vertical = 8.dp),
+                        color = cor,
+                        fontSize = (if (l.sincronizada) Ajustes.tamanhoLetra else Ajustes.tamanhoLetra - 6).sp,
+                        lineHeight = ((if (l.sincronizada) Ajustes.tamanhoLetra else Ajustes.tamanhoLetra - 6) * 1.25f).sp,
+                        fontWeight = if (ativa) FontWeight.Bold else FontWeight.SemiBold,
+                    )
                 }
             }
-            Progresso(Modifier.padding(horizontal = 24.dp))
-            PainelPlayer(vm, naLetra = true)
+        }
+        Row(Modifier.align(Alignment.BottomEnd).padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (f.id >= 0) BotaoIcone(G.Pen, { vm.ir(Tela.EditarLetra(f.id)) }, Modifier.vidro(androidx.compose.foundation.shape.CircleShape, opacidade = 0.6f), descricao = "Editar letra")
+            BotaoIcone(G.Fonte, {
+                Ajustes.mudarTamanhoLetra(when (Ajustes.tamanhoLetra) { in 0..23 -> 28; in 24..29 -> 34; else -> 22 })
+            }, Modifier.vidro(androidx.compose.foundation.shape.CircleShape, opacidade = 0.6f), descricao = "Tamanho do texto")
         }
     }
 }

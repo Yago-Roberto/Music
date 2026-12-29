@@ -4,7 +4,6 @@ package com.music.yrrc.ui
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitVerticalTouchSlopOrCancellation
@@ -63,6 +62,7 @@ import com.music.yrrc.ui.common.Cartao
 import com.music.yrrc.ui.common.Divisoria
 import com.music.yrrc.ui.common.LinhaChave
 import com.music.yrrc.ui.common.Pilula
+import com.music.yrrc.ui.common.fundoTela
 import com.music.yrrc.ui.common.RotuloSecao
 import kotlin.math.abs
 
@@ -80,7 +80,7 @@ fun TelaEqualizador(vm: AppViewModel) {
     val ctx = LocalContext.current
     val cs = MaterialTheme.colorScheme
     val temPainel = remember { Motor.temPainelEfeitos(ctx) }
-    Column(Modifier.fillMaxSize().background(cs.background).navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().fundoTela().navigationBarsPadding()) {
         TopoSimples("Equalizador", { vm.voltar() }) { TextButton({ Equalizacao.zerar() }) { Text("Zerar") } }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             Cartao(Modifier.padding(top = 6.dp)) { LinhaChave("Usar o equalizador", "Processado pelo próprio app, em qualquer aparelho", Equalizacao.ligado) { Equalizacao.ligar(it) } }

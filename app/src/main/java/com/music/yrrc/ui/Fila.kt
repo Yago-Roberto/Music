@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.Player
+import com.music.yrrc.data.Dados
 import com.music.yrrc.data.Faixa
 import com.music.yrrc.data.contagem
 import com.music.yrrc.data.duracaoTotal
@@ -58,34 +59,14 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 /** "A seguir": a faixa atual no alto e o que vem depois, para reordenar arrastando pela alça. */
 @Composable
 fun TelaFila(vm: AppViewModel) {
-    val ctx = LocalContext.current
     val cs = MaterialTheme.colorScheme
-    val haptico = LocalHapticFeedback.current
     val atual = Motor.atual
     if (atual == null) { LaunchedEffect(Unit) { vm.fecharPlayer() }; return }
     var menu by remember { mutableStateOf(false) }
     var salvar by remember { mutableStateOf(false) }
     var adicionar by remember { mutableStateOf(false) }
     var timer by remember { mutableStateOf(false) }
-    var opcoes by remember { mutableStateOf<Pair<Int, Faixa>?>(null) }
-
-    // Chave estável mesmo com a mesma faixa duas vezes na fila
-    val vistas = HashMap<Long, Int>()
-    val proximas = Motor.fila.withIndex().map { (i, f) -> Triple(i, f, "${f.id}#${vistas.merge(f.id, 1, Int::plus)}") }.drop(Motor.indice + 1)
-    val estado = rememberLazyListState()
-    val reordenar = rememberReorderableLazyListState(estado) { de, para ->
-        val a = proximas.firstOrNull { it.third == de.key }?.first
-        val b = proximas.firstOrNull { it.third == para.key }?.first
-        if (a != null && b != null) { Motor.mover(a, b); haptico.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick) }
-    }
-
-    opcoes?.let { (i, f) ->
-        MenuFaixa(vm, f, { opcoes = null }) { ItemFolha(G.Close, "Tirar da fila") { Motor.remover(i); opcoes = null } }
-    }
-    if (salvar) NomePlaylist("Salvar fila como playlist", "", { salvar = false }) { nome ->
-        com.music.yrrc.data.Dados.novaPlaylist(nome, Motor.fila.map { it.id }.filter { it >= 0 })
-        avisar(ctx, "Playlist \"$nome\" criada"); salvar = false
-    }
+    if (salvar) SalvarFila { salvar = false }
     if (adicionar) EscolherPlaylist(Motor.fila.filter { it.id >= 0 }) { adicionar = false }
     if (timer) TimerDialogo { timer = false }
 
@@ -115,40 +96,7 @@ fun TelaFila(vm: AppViewModel) {
                 }
                 BotaoIcone(if (Motor.tocando) G.Pause else G.Play, Motor::alternarPlay, tint = cs.onPrimaryContainer)
             }
-            Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("${contagem(proximas.size, "faixa", "faixas")} · ${duracaoTotal(proximas.sumOf { it.second.duracao })}",
-                    fontSize = 14.sp, color = cs.onSurfaceVariant, modifier = Modifier.weight(1f))
-                Text("Salvar como playlist", Modifier.clip(RoundedCornerShape(12.dp)).clickable { salvar = true }.padding(horizontal = 12.dp, vertical = 6.dp),
-                    fontSize = 14.sp, fontWeight = FontWeight.Medium, color = cs.primary)
-            }
-            LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = estado, contentPadding = PaddingValues(bottom = 24.dp)) {
-                if (proximas.isEmpty()) item {
-                    Text(if (Motor.repeticao == Player.REPEAT_MODE_ALL) "A fila recomeça depois desta faixa." else "Nada depois desta faixa.",
-                        Modifier.padding(24.dp), fontSize = 15.sp, color = cs.onSurfaceVariant)
-                }
-                items(proximas, key = { it.third }) { (i, f, chave) ->
-                    ReorderableItem(reordenar, key = chave) { arrastando ->
-                        Row(
-                            Modifier.fillMaxWidth()
-                                .then(if (arrastando) Modifier.shadow(10.dp, RoundedCornerShape(18.dp)).clip(RoundedCornerShape(18.dp)).background(cs.surfaceContainerHigh) else Modifier)
-                                .combinedClickableCompat({ Motor.irPara(i) }, { opcoes = i to f })
-                                .padding(start = 24.dp, end = 8.dp, top = 7.dp, bottom = 7.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Capa(f, 48.dp, canto = 12.dp)
-                            Spacer(Modifier.width(14.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(f.titulo, fontSize = 17.sp, color = cs.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text("${f.artista} · ${tempo(f.duracao)}", fontSize = 13.sp, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                            Box(Modifier.size(44.dp).draggableHandle(onDragStarted = { haptico.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) }),
-                                contentAlignment = Alignment.Center) {
-                                Glyph(G.Handle, cs.onSurfaceVariant, size = 22.dp)
-                            }
-                        }
-                    }
-                }
-            }
+            CorpoFila(vm, Modifier.weight(1f))
             BarraPlayer(listOf(
                 Triple(G.Aleatorio, if (Motor.aleatorio) "Aleatória" else "Em ordem") { Motor.alternarAleatorio() },
                 Triple(if (Motor.repeticao == Player.REPEAT_MODE_ONE) G.RepetirUma else G.Repetir,
@@ -156,6 +104,76 @@ fun TelaFila(vm: AppViewModel) {
                 Triple(G.Timer, if (Motor.timerFim != null || Motor.timerFimDaFaixa) "Ligado" else "Desligar") { timer = true },
                 Triple(G.Plus, "Adicionar") { adicionar = true },
             ), ativo = -1, modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 12.dp))
+        }
+    }
+}
+
+@Composable
+private fun SalvarFila(aoFechar: () -> Unit) {
+    val ctx = LocalContext.current
+    NomePlaylist("Salvar fila como playlist", "", aoFechar) { nome ->
+        Dados.novaPlaylist(nome, Motor.fila.map { it.id }.filter { it >= 0 })
+        avisar(ctx, "Playlist \"$nome\" criada"); aoFechar()
+    }
+}
+
+/** O que vem depois da faixa atual, com a linha que conta e salva: serve à tela da fila, à página do player e ao painel do tablet. */
+@Composable
+fun CorpoFila(vm: AppViewModel, modifier: Modifier = Modifier) {
+    val cs = MaterialTheme.colorScheme
+    val haptico = LocalHapticFeedback.current
+    var salvar by remember { mutableStateOf(false) }
+    var opcoes by remember { mutableStateOf<Pair<Int, Faixa>?>(null) }
+    if (salvar) SalvarFila { salvar = false }
+
+    // Chave estável mesmo com a mesma faixa duas vezes na fila
+    val vistas = HashMap<Long, Int>()
+    val proximas = Motor.fila.withIndex().map { (i, f) -> Triple(i, f, "${f.id}#${vistas.merge(f.id, 1, Int::plus)}") }.drop(Motor.indice + 1)
+    val estado = rememberLazyListState()
+    val reordenar = rememberReorderableLazyListState(estado) { de, para ->
+        val a = proximas.firstOrNull { it.third == de.key }?.first
+        val b = proximas.firstOrNull { it.third == para.key }?.first
+        if (a != null && b != null) { Motor.mover(a, b); haptico.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick) }
+    }
+
+    opcoes?.let { (i, f) ->
+        MenuFaixa(vm, f, { opcoes = null }) { ItemFolha(G.Close, "Tirar da fila") { Motor.remover(i); opcoes = null } }
+    }
+
+    Column(modifier) {
+        Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("${contagem(proximas.size, "faixa", "faixas")} · ${duracaoTotal(proximas.sumOf { it.second.duracao })}",
+                fontSize = 14.sp, color = cs.onSurfaceVariant, modifier = Modifier.weight(1f))
+            Text("Salvar como playlist", Modifier.clip(RoundedCornerShape(12.dp)).clickable { salvar = true }.padding(horizontal = 12.dp, vertical = 6.dp),
+                fontSize = 14.sp, fontWeight = FontWeight.Medium, color = cs.primary)
+        }
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = estado, contentPadding = PaddingValues(bottom = 24.dp)) {
+            if (proximas.isEmpty()) item {
+                Text(if (Motor.repeticao == Player.REPEAT_MODE_ALL) "A fila recomeça depois desta faixa." else "Nada depois desta faixa.",
+                    Modifier.padding(24.dp), fontSize = 15.sp, color = cs.onSurfaceVariant)
+            }
+            items(proximas, key = { it.third }) { (i, f, chave) ->
+                ReorderableItem(reordenar, key = chave) { arrastando ->
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .then(if (arrastando) Modifier.shadow(10.dp, RoundedCornerShape(18.dp)).clip(RoundedCornerShape(18.dp)).background(cs.surfaceContainerHigh) else Modifier)
+                            .combinedClickableCompat({ Motor.irPara(i) }, { opcoes = i to f })
+                            .padding(start = 24.dp, end = 8.dp, top = 7.dp, bottom = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Capa(f, 48.dp, canto = 12.dp)
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(f.titulo, fontSize = 17.sp, color = cs.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("${f.artista} · ${tempo(f.duracao)}", fontSize = 13.sp, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        Box(Modifier.size(44.dp).draggableHandle(onDragStarted = { haptico.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) }),
+                            contentAlignment = Alignment.Center) {
+                            Glyph(G.Handle, cs.onSurfaceVariant, size = 22.dp)
+                        }
+                    }
+                }
+            }
         }
     }
 }

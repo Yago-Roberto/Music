@@ -8,7 +8,7 @@ O código deste repositório é Copyright 2026 Yago Roberto Reis Costa, sob a Ap
 - AndroidX Media3: ExoPlayer, sessão de mídia e notificação — The Android Open Source Project.
   https://github.com/androidx/media
 - Kotlin standard library, kotlinx.coroutines e kotlinx.serialization — JetBrains s.r.o. e colaboradores
-- AndroidX: Core, Activity, Lifecycle — The Android Open Source Project
+- AndroidX: Core, Activity, Lifecycle, Window — The Android Open Source Project
 - Jetpack Compose (UI, Foundation, Material 3) — The Android Open Source Project, com partes da JetBrains
 - Haze (vidro fosco das barras) — Chris Banes e colaboradores, https://github.com/chrisbanes/haze
 - Reorderable (arrastar para reordenar a fila) — Calvin Liang, https://github.com/Calvin-LL/Reorderable

@@ -13,6 +13,9 @@ músicas, as letras e as playlists ficam no celular. Projeto independente: veja 
   &nbsp;
   <img src="docs/prints/claro.jpg" alt="Biblioteca no tema claro" width="300">
 </p>
+<p align="center">
+  <img src="docs/prints/telas-grandes.webp" alt="O app num tablet deitado, num dobrável aberto e num dobrável meio aberto" width="860">
+</p>
 
 ## Recursos
 
@@ -20,6 +23,9 @@ músicas, as letras e as playlists ficam no celular. Projeto independente: veja 
   playlists na barra de baixo; pesquisa sem acento; ordenação; seleção de várias faixas.
 - **Player:** capa grande com o fundo tingido pela cor dela, arrastar a capa para os lados troca de faixa,
   ordem aleatória, repetir, favoritas, velocidade e tom, temporizador e fade entre faixas.
+- **Tablets e dobráveis:** no tablet, menu com as playlists, a fila ou a letra ao lado e o player embaixo; no
+  dobrável aberto, a biblioteca numa página e o player na outra; meio aberto, a capa e a letra ficam de pé e os
+  botões embaixo da dobra. Dobrar ou girar não perde a tela nem a rolagem.
 - **Áudio avulso:** abrir um arquivo por outro app mostra um cartão com os controles, sem mexer na fila; dali dá
   para passar ao player completo.
 - **Letras:** LRC embutida no arquivo (MP3, FLAC, Ogg e Opus), inclusive com tempo por palavra, ou um `.lrc`
@@ -48,7 +54,7 @@ instala por cima da anterior, sem perder as playlists e os ajustes.
 Com o JDK 17 ou mais novo e o Android SDK:
 
 ```
-./gradlew :app:testDebugUnitTest  # testes das letras, etiquetas, playlists e equalizador
+./gradlew :app:testDebugUnitTest  # testes das letras, etiquetas, playlists, equalizador e telas
 ./gradlew :app:assembleDebug      # APK de teste
 ```
 
@@ -64,7 +70,8 @@ A CI também confere que o APK não pede acesso à internet e roda os testes em 
 
 - `app/src/main/java/com/music/yrrc/data/`: biblioteca, etiquetas, letras, playlists e ajustes.
 - `app/src/main/java/com/music/yrrc/player/`: motor com o ExoPlayer, sessão de mídia, Android Auto e equalizador.
-- `app/src/main/java/com/music/yrrc/ui/`: telas em Compose; `ui/common/` tem os componentes no estilo One UI.
+- `app/src/main/java/com/music/yrrc/ui/`: telas em Compose; `Arranjo.kt` escolhe a
+  arrumação pelo tamanho e pela dobra da tela; `ui/common/` tem os componentes no estilo One UI.
 - `app/src/main/java/com/music/yrrc/widget/`: widget da tela inicial e a tela de ajustes dele.
 - `scripts/icones.py`: gera os ícones da interface e do widget; `scripts/icone_frente.svg` é o desenho do
   ícone do app; `scripts/amostras.py` gera as músicas de exemplo dos testes (som sintetizado, títulos em
