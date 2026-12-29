@@ -2,12 +2,13 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <resources>
     <!-- Paleta do sistema. Sem sufixo, a cor acompanha o modo claro ou escuro do telefone -->
-    <!-- Fundo e opacidades medidos no widget do Calendário da One UI, em três níveis -->
+    <!-- Fundo e opacidades medidos no widget do Calendário da One UI, em três níveis. O médio escuro, que media
+    85%, usa os 65% do claro: preto a 85% esconde o desfoque -->
     <color name="widget_fundo0_claro">#59FCFCFE</color>
     <color name="widget_fundo1_claro">#A6FCFCFE</color>
     <color name="widget_fundo2_claro">#FFFCFCFE</color>
     <color name="widget_fundo0_escuro">#7F000000</color>
-    <color name="widget_fundo1_escuro">#D9000000</color>
+    <color name="widget_fundo1_escuro">#A6000000</color>
     <color name="widget_fundo2_escuro">#FF000000</color>
     <color name="widget_fundo0">@color/widget_fundo0_claro</color>
     <color name="widget_fundo1">@color/widget_fundo1_claro</color>

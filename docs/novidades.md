@@ -1,5 +1,6 @@
 Agora funciona a partir do Android 12.
 
+- Widget: a opacidade média no tema escuro ficou mais clara, e o vidro fosco da One UI aparece.
 - ReplayGain: cada faixa usa o próprio volume, e não mais o da faixa anterior.
 - Mais tocadas: conta a faixa depois de meio minuto, ou da metade se ela for curta. Pular não conta mais.
 - Um arquivo que não abre não trava mais a fila: o app avisa e passa para a próxima faixa.
