@@ -4,6 +4,7 @@ package com.music.yrrc.data
 
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
+import java.io.EOFException
 import java.io.InputStream
 import java.nio.charset.Charset
 
@@ -28,8 +29,8 @@ object LeitorEtiquetas {
     fun ler(entrada: InputStream): Etiquetas {
         val e = entrada.buffered(64 * 1024)
         e.mark(16)
-        val cab = ByteArray(4)
-        if (e.readNBytes(cab, 0, 4) < 4) return Etiquetas()
+        val cab = e.bytes(4)
+        if (cab.size < 4) return Etiquetas()
         e.reset()
         return when {
             cab[0] == 'I'.code.toByte() && cab[1] == 'D'.code.toByte() && cab[2] == '3'.code.toByte() -> id3(e)
@@ -37,6 +38,20 @@ object LeitorEtiquetas {
             String(cab, Charsets.ISO_8859_1) == "OggS" -> ogg(e)
             else -> Etiquetas()
         }
+    }
+
+    /** Até [n] bytes; menos, só no fim do arquivo. O readNBytes do Java só existe a partir do Android 13. */
+    private fun InputStream.bytes(n: Int): ByteArray {
+        val b = ByteArray(n)
+        var lidos = 0
+        while (lidos < n) { val k = read(b, lidos, n - lidos); if (k < 0) break; lidos += k }
+        return if (lidos == n) b else b.copyOf(lidos)
+    }
+
+    /** Passa por cima de [n] bytes. O skipNBytes do Java só existe a partir do Android 14. */
+    private fun InputStream.pular(n: Int) {
+        var falta = n.toLong()
+        while (falta > 0) { val k = skip(falta); if (k > 0) falta -= k else if (read() >= 0) falta-- else throw EOFException() }
     }
 
     // ---------- Comentários Vorbis (FLAC e Ogg) ----------
@@ -77,7 +92,7 @@ object LeitorEtiquetas {
 
     private fun flac(e: InputStream): Etiquetas {
         val d = DataInputStream(e)
-        d.skipNBytes(4)
+        d.pular(4)
         var taxa: Int? = null; var bits: Int? = null
         var com: Map<String, String> = emptyMap()
         while (true) {
@@ -87,7 +102,7 @@ object LeitorEtiquetas {
             val tam = h and 0xffffff
             when (tipo) {
                 0 -> {
-                    val b = d.readNBytes(tam)
+                    val b = d.bytes(tam)
                     if (b.size >= 18) {
                         val v = ((b[10].toLong() and 0xff) shl 56) or ((b[11].toLong() and 0xff) shl 48) or
                             ((b[12].toLong() and 0xff) shl 40) or ((b[13].toLong() and 0xff) shl 32)
@@ -95,8 +110,8 @@ object LeitorEtiquetas {
                         bits = ((v ushr 36) and 0x1f).toInt() + 1
                     }
                 }
-                4 -> com = comentarios(d.readNBytes(tam), 0)
-                else -> d.skipNBytes(tam.toLong())
+                4 -> com = comentarios(d.bytes(tam), 0)
+                else -> d.pular(tam)
             }
             if (ultimo || tipo == 4) break
         }
@@ -111,12 +126,12 @@ object LeitorEtiquetas {
         var lido = 0
         var serie: Int? = null
         while (lido < LIMITE) {
-            val cab = ByteArray(27)
-            if (d.readNBytes(cab, 0, 27) < 27 || String(cab, 0, 4, Charsets.ISO_8859_1) != "OggS") break
+            val cab = d.bytes(27)
+            if (cab.size < 27 || String(cab, 0, 4, Charsets.ISO_8859_1) != "OggS") break
             val s = le32(cab, 14)
             val nSeg = cab[26].toInt() and 0xff
-            val segs = d.readNBytes(nSeg)
-            val corpo = d.readNBytes(segs.sumOf { it.toInt() and 0xff })
+            val segs = d.bytes(nSeg)
+            val corpo = d.bytes(segs.sumOf { it.toInt() and 0xff })
             lido += 27 + nSeg + corpo.size
             if (serie == null) serie = s
             if (s != serie) continue
@@ -179,12 +194,12 @@ object LeitorEtiquetas {
     }
 
     private fun id3(e: InputStream): Etiquetas {
-        val cab = e.readNBytes(10)
+        val cab = e.bytes(10)
         val versao = cab[3].toInt()
         val flags = cab[5].toInt()
         val tam = sincSeguro(cab, 6)
         if (versao !in 2..4 || tam <= 0 || tam > LIMITE) return Etiquetas()
-        var b = e.readNBytes(tam)
+        var b = e.bytes(tam)
         if (versao < 4 && flags and 0x80 != 0) b = dessincroniza(b)
         var i = 0
         if (flags and 0x40 != 0 && versao >= 3) i = if (versao == 4) sincSeguro(b, 0) else be32(b, 0) + 4

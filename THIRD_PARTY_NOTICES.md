@@ -7,13 +7,21 @@ O código deste repositório é Copyright 2026 Yago Roberto Reis Costa, sob a Ap
 
 - AndroidX Media3: ExoPlayer, sessão de mídia e notificação — The Android Open Source Project.
   https://github.com/androidx/media
-- Kotlin standard library e kotlinx.coroutines — JetBrains s.r.o. e colaboradores
+- Kotlin standard library, kotlinx.coroutines e kotlinx.serialization — JetBrains s.r.o. e colaboradores
 - AndroidX: Core, Activity, Lifecycle — The Android Open Source Project
-- Jetpack Compose (UI, Foundation, Material 3) — The Android Open Source Project
+- Jetpack Compose (UI, Foundation, Material 3) — The Android Open Source Project, com partes da JetBrains
 - Haze (vidro fosco das barras) — Chris Banes e colaboradores, https://github.com/chrisbanes/haze
 - Reorderable (arrastar para reordenar a fila) — Calvin Liang, https://github.com/Calvin-LL/Reorderable
+- Guava, usada pelo Media3 — Google e colaboradores, https://github.com/google/guava
+- JSpecify — The JSpecify Authors, https://github.com/jspecify/jspecify
 
 Texto da Apache License 2.0: `app/src/main/assets/licencas/apache-2.0.txt` e https://www.apache.org/licenses/LICENSE-2.0
+
+## Desfoque do widget na One UI (licença MIT)
+
+- Os atributos em `app/src/main/res/values/attrs.xml` e a forma de pedir o desfoque à tela inicial da Samsung vêm do
+  Blur Widget Demo — Copyright (c) 2026 Josh Skinner (thatjoshguy), https://github.com/thatjoshguy67/blur-widget-demo
+  Texto da licença: `app/src/main/assets/licencas/mit-blur-widget-demo.txt`
 
 ## Código reaproveitado do app Documentos
 

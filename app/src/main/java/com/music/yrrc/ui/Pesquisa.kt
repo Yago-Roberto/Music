@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -40,7 +41,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.music.yrrc.data.Album
 import com.music.yrrc.data.Faixa
+import com.music.yrrc.data.Grupo
 import com.music.yrrc.data.contagem
 import com.music.yrrc.data.procurar
 import com.music.yrrc.player.Motor
@@ -49,6 +52,10 @@ import com.music.yrrc.ui.common.G
 import com.music.yrrc.ui.common.Glyph
 import com.music.yrrc.ui.common.RotuloSecao
 import com.music.yrrc.data.simples
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+private data class Achados(val busca: String = "", val faixas: List<Faixa> = emptyList(), val albuns: List<Album> = emptyList(), val artistas: List<Grupo> = emptyList())
 
 @Composable
 fun TelaPesquisa(vm: AppViewModel) {
@@ -59,9 +66,13 @@ fun TelaPesquisa(vm: AppViewModel) {
     var opcoes by remember { mutableStateOf<Faixa?>(null) }
     LaunchedEffect(Unit) { foco.requestFocus() }
     val q = simples(busca.trim())
-    val faixas = if (q.isEmpty()) emptyList() else vm.faixas.procurar(q)
-    val albuns = if (q.isEmpty()) emptyList() else vm.albuns.filter { simples(it.titulo).contains(q) || simples(it.artista).contains(q) }
-    val artistas = if (q.isEmpty()) emptyList() else vm.artistas.filter { simples(it.nome).contains(q) }
+    // Fora da linha principal, para o teclado não engasgar numa biblioteca grande
+    val achados by produceState(Achados(), q, vm.faixas) {
+        value = if (q.isEmpty()) Achados() else withContext(Dispatchers.Default) {
+            Achados(q, vm.faixas.procurar(q), vm.albuns.filter { simples(it.titulo).contains(q) || simples(it.artista).contains(q) }, vm.artistas.filter { simples(it.nome).contains(q) })
+        }
+    }
+    val (procurado, faixas, albuns, artistas) = achados
     opcoes?.let { f -> MenuFaixa(vm, f, { opcoes = null }) }
 
     Box(Modifier.fillMaxSize().background(cs.background)) {
@@ -82,7 +93,7 @@ fun TelaPesquisa(vm: AppViewModel) {
                 }
             }
             LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = 140.dp)) {
-                if (q.isNotEmpty() && faixas.isEmpty() && albuns.isEmpty() && artistas.isEmpty()) item { Vazio("Nada encontrado", "Tente outra palavra.") }
+                if (q.isNotEmpty() && procurado == q && faixas.isEmpty() && albuns.isEmpty() && artistas.isEmpty()) item { Vazio("Nada encontrado", "Tente outra palavra.") }
                 if (artistas.isNotEmpty()) {
                     item { RotuloSecao("Artistas") }
                     items(artistas.take(5), key = { "a_" + it.nome }) { g ->

@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Yago Roberto Reis Costa
 package com.music.yrrc
 
-import android.Manifest
 import android.content.ComponentName
 import androidx.media3.common.MediaItem
 import androidx.media3.session.LibraryResult
@@ -28,7 +27,7 @@ import java.util.concurrent.TimeUnit
 /** Navega pela biblioteca e toca como o Android Auto faz, pela sessão de mídia. */
 @RunWith(AndroidJUnit4::class)
 class CarroTest {
-    @get:Rule val permissao: GrantPermissionRule = GrantPermissionRule.grant(Manifest.permission.READ_MEDIA_AUDIO, Manifest.permission.POST_NOTIFICATIONS)
+    @get:Rule val permissao: GrantPermissionRule = GrantPermissionRule.grant(*Amostras.PERMISSOES)
     private val inst = InstrumentationRegistry.getInstrumentation()
     private val ctx = inst.targetContext
     private lateinit var carro: MediaBrowser

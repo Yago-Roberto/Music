@@ -92,10 +92,13 @@ private data class Componente(val nome: String, val autor: String, val licenca: 
 private val componentes = listOf(
     Componente("Música", "Yago Roberto Reis Costa", "Apache 2.0", "apache-2.0.txt"),
     Componente("AndroidX Media3 (ExoPlayer e sessão de mídia)", "The Android Open Source Project", "Apache 2.0", "apache-2.0.txt"),
-    Componente("Jetpack Compose e AndroidX", "The Android Open Source Project", "Apache 2.0", "apache-2.0.txt"),
-    Componente("Kotlin e kotlinx.coroutines", "JetBrains", "Apache 2.0", "apache-2.0.txt"),
+    Componente("Jetpack Compose e AndroidX", "The Android Open Source Project e JetBrains", "Apache 2.0", "apache-2.0.txt"),
+    Componente("Kotlin, kotlinx.coroutines e kotlinx.serialization", "JetBrains", "Apache 2.0", "apache-2.0.txt"),
     Componente("Haze", "Chris Banes", "Apache 2.0", "apache-2.0.txt"),
     Componente("Reorderable", "Calvin Liang", "Apache 2.0", "apache-2.0.txt"),
+    Componente("Guava", "Google", "Apache 2.0", "apache-2.0.txt"),
+    Componente("JSpecify", "The JSpecify Authors", "Apache 2.0", "apache-2.0.txt"),
+    Componente("Blur Widget Demo (atributos do widget na One UI)", "Josh Skinner", "MIT", "mit-blur-widget-demo.txt"),
 )
 
 @Composable

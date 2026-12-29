@@ -1,7 +1,7 @@
 # Música
 
 ![Licença Apache 2.0](https://img.shields.io/badge/licen%C3%A7a-Apache%202.0-blue)
-![Android 15+](https://img.shields.io/badge/Android-15%2B-3DDC84)
+![Android 12+](https://img.shields.io/badge/Android-12%2B-3DDC84)
 ![Kotlin e Jetpack Compose](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF)
 
 Player de música para Android, com visual inspirado na One UI e as cores dinâmicas do sistema (Material You).
@@ -38,7 +38,7 @@ músicas, as letras e as playlists ficam no celular. Projeto independente: veja 
 1. Baixe o APK da versão mais recente na aba [Releases](../../releases).
 2. Abra o arquivo no celular e permita a instalação pelo navegador ou pelo app de arquivos, se o Android pedir.
 
-Requer Android 15 ou mais novo. As versões são assinadas sempre com a mesma chave, então cada versão nova
+Requer Android 12 ou mais novo. As versões são assinadas sempre com a mesma chave, então cada versão nova
 instala por cima da anterior, sem perder as playlists e os ajustes.
 
 ## Compilar
@@ -46,7 +46,7 @@ instala por cima da anterior, sem perder as playlists e os ajustes.
 Com o JDK 17 ou mais novo e o Android SDK:
 
 ```
-./gradlew :app:testDebugUnitTest  # testes do leitor de letras, etiquetas e equalizador
+./gradlew :app:testDebugUnitTest  # testes das letras, etiquetas, playlists e equalizador
 ./gradlew :app:assembleDebug      # APK de teste
 ```
 
@@ -55,8 +55,8 @@ O APK de release assinado sai do GitHub Actions: ao publicar uma versão na aba 
 `ASSINATURA_BASE64` (o arquivo `.jks` em base64), `ASSINATURA_SENHA`, `ASSINATURA_ALIAS` e, se for
 diferente da senha do arquivo, `ASSINATURA_SENHA_CHAVE`.
 
-A CI também confere que o APK não pede acesso à internet e roda os testes no emulador, com prints nos temas
-claro e escuro no branch `prints-ci`.
+A CI também confere que o APK não pede acesso à internet e roda os testes em emuladores com o Android 12 e o
+15, com prints nos temas claro e escuro no branch `prints-ci`.
 
 ## Estrutura
 

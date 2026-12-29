@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Yago Roberto Reis Costa
 package com.music.yrrc
 
-import android.Manifest
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -11,6 +10,7 @@ import androidx.test.rule.GrantPermissionRule
 import com.music.yrrc.data.Arquivos
 import com.music.yrrc.data.Biblioteca
 import com.music.yrrc.data.Faixa
+import com.music.yrrc.data.PERMISSAO_MUSICAS
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -21,7 +21,7 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class BibliotecaTest {
-    @get:Rule val permissao: GrantPermissionRule = GrantPermissionRule.grant(Manifest.permission.READ_MEDIA_AUDIO)
+    @get:Rule val permissao: GrantPermissionRule = GrantPermissionRule.grant(*Amostras.PERMISSOES)
     private val ctx = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Before fun amostras() = Amostras.instalar(ctx)
@@ -74,6 +74,6 @@ class BibliotecaTest {
         val pedidas = info.requestedPermissions.orEmpty().toList()
         assertFalse(pedidas.toString(), "android.permission.INTERNET" in pedidas)
         assertFalse(pedidas.toString(), "android.permission.ACCESS_NETWORK_STATE" in pedidas)
-        assertTrue(Manifest.permission.READ_MEDIA_AUDIO in pedidas)
+        assertTrue(PERMISSAO_MUSICAS in pedidas)
     }
 }

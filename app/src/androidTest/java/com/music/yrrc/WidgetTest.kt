@@ -29,6 +29,7 @@ import com.music.yrrc.widget.Aparencia
 import com.music.yrrc.widget.CorWidget
 import com.music.yrrc.widget.WidgetPlayer
 import com.music.yrrc.widget.Widgets
+import java.io.File
 import org.junit.After
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -36,12 +37,11 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
 
 /** Põe o widget numa tela inicial de teste, em cada tamanho, e usa os botões dele. */
 @RunWith(AndroidJUnit4::class)
 class WidgetTest {
-    @get:Rule val permissao: GrantPermissionRule = GrantPermissionRule.grant(Manifest.permission.READ_MEDIA_AUDIO, Manifest.permission.POST_NOTIFICATIONS)
+    @get:Rule val permissao: GrantPermissionRule = GrantPermissionRule.grant(*Amostras.PERMISSOES)
     private val inst = InstrumentationRegistry.getInstrumentation()
     private val ctx = inst.targetContext
     private lateinit var host: AppWidgetHost

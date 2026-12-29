@@ -5,6 +5,7 @@ package com.music.yrrc.ui
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -50,6 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.music.yrrc.data.PERMISSAO_MUSICAS
 import com.music.yrrc.ui.common.G
 import com.music.yrrc.ui.common.Glyph
 import com.music.yrrc.ui.common.LocalCena
@@ -149,7 +151,7 @@ private fun Permissao(vm: AppViewModel) {
             // Depois de duas recusas o Android não mostra mais o pedido: a saída são as configurações do app
             if (pedidos >= 2) runCatching {
                 ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", ctx.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            } else pedir.launch(arrayOf(Manifest.permission.READ_MEDIA_AUDIO, Manifest.permission.POST_NOTIFICATIONS))
+            } else pedir.launch(if (Build.VERSION.SDK_INT >= 33) arrayOf(PERMISSAO_MUSICAS, Manifest.permission.POST_NOTIFICATIONS) else arrayOf(PERMISSAO_MUSICAS))
         }, Modifier.fillMaxWidth())
         Spacer(Modifier.height(28.dp))
     }

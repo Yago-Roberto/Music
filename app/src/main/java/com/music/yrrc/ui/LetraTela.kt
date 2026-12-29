@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Yago Roberto Reis Costa
 package com.music.yrrc.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -162,12 +163,23 @@ fun EditarLetra(vm: AppViewModel, t: Tela.EditarLetra) {
     val f = vm.porId[t.id] ?: Motor.fila.firstOrNull { it.id == t.id }
     if (f == null) { LaunchedEffect(Unit) { vm.voltar() }; return }
     var valor by remember { mutableStateOf<TextFieldValue?>(null) }
+    var inicial by remember { mutableStateOf("") }
     var descartar by remember { mutableStateOf(false) }
+    var sair by remember { mutableStateOf(false) }
     LaunchedEffect(f.id) {
-        val inicial = Dados.letras[f.id] ?: withContext(Dispatchers.IO) { Arquivos.etiquetas(ctx, f).letra } ?: ""
+        inicial = withContext(Dispatchers.IO) { Arquivos.textoDaLetra(ctx, f) }.orEmpty()
         valor = TextFieldValue(inicial)
     }
     val tocandoEsta = Motor.atual?.id == f.id
+    val mudou = valor?.let { it.text != inicial } == true
+    BackHandler(mudou) { sair = true }
+    if (sair) Dialogo(
+        onDismissRequest = { sair = false },
+        title = { Text("Sair sem salvar?") },
+        text = { Text("O que você mudou na letra se perde.") },
+        dismissButton = { TextButton({ sair = false }) { Text("Continuar editando") } },
+        confirmButton = { TextButton({ sair = false; vm.voltar() }) { Text("Sair", color = cs.error) } },
+    )
     if (descartar) Dialogo(
         onDismissRequest = { descartar = false },
         title = { Text("Voltar para a letra do arquivo?") },
@@ -177,7 +189,7 @@ fun EditarLetra(vm: AppViewModel, t: Tela.EditarLetra) {
     )
     Column(Modifier.fillMaxSize().background(cs.background).statusBarsPadding().navigationBarsPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            BotaoIcone(G.Back, { vm.voltar() })
+            BotaoIcone(G.Back, { if (mudou) sair = true else vm.voltar() })
             Column(Modifier.weight(1f).padding(start = 6.dp)) {
                 Text("Editar letra", fontSize = 19.sp, color = cs.onBackground)
                 Text(f.titulo, fontSize = 13.sp, color = cs.onSurfaceVariant, maxLines = 1)
@@ -199,7 +211,10 @@ fun EditarLetra(vm: AppViewModel, t: Tela.EditarLetra) {
             BotaoPilula(if (Motor.tocando && tocandoEsta) "Pausar" else "Tocar", if (Motor.tocando && tocandoEsta) G.Pause else G.Play, {
                 if (tocandoEsta) Motor.alternarPlay() else Motor.tocar(listOf(f), 0, "Editar letra")
             }, Modifier.weight(1f), destaque = false)
-            BotaoPilula("Marcar tempo", G.Clock, { valor = valor?.let { marcar(it, Motor.player.currentPosition) } }, Modifier.weight(1f))
+            BotaoPilula("Marcar tempo", G.Clock, {
+                // O tempo é o do player, que pode estar com outra música
+                if (tocandoEsta) valor = valor?.let { marcar(it, Motor.player.currentPosition) } else avisar(ctx, "Toque esta música para marcar o tempo")
+            }, Modifier.weight(1f))
         }
     }
 }

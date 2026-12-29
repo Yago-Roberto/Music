@@ -20,11 +20,11 @@ object Arquivos {
     private val etiquetas = LruCache<Long, Etiquetas>(200)
 
     /** A capa que já está na memória, sem ler o arquivo: a do tamanho pedido ou, na falta dela, a pequena. */
-    fun capaPronta(f: Faixa, px: Int): Bitmap? = (if (px > 400) capas.get("${f.albumId}:1") else null) ?: capas.get("${f.albumId}:0")
+    fun capaPronta(f: Faixa, px: Int): Bitmap? = (if (px > 400) capas.get("${f.chaveCapa}:1") else null) ?: capas.get("${f.chaveCapa}:0")
 
     /** Capa embutida no arquivo, pela miniatura do sistema. Faixas do mesmo álbum dividem a mesma. */
     fun capa(ctx: Context, f: Faixa, px: Int): Bitmap? {
-        val chave = "${f.albumId}:${if (px > 400) 1 else 0}"
+        val chave = "${f.chaveCapa}:${if (px > 400) 1 else 0}"
         capas.get(chave)?.let { return it }
         synchronized(semCapa) { if (chave in semCapa) return null }
         val b = runCatching { ctx.contentResolver.loadThumbnail(f.uri, Size(px, px), null) }.getOrNull()
@@ -56,26 +56,29 @@ object Arquivos {
      * Letra da faixa: a editada no app, depois a embutida no arquivo, depois um .lrc com o mesmo nome
      * ao lado da música ou na pasta de letras escolhida nas configurações.
      */
-    fun letra(ctx: Context, f: Faixa): Letra? {
-        Dados.letras[f.id]?.let { t -> return LeitorLrc.ler(t, OrigemLetra.Editada) }
-        etiquetas(ctx, f).letra?.let { t -> LeitorLrc.ler(t, OrigemLetra.Embutida)?.let { return it } }
-        val base = f.arquivo.substringBeforeLast('.')
-        f.caminho?.let { c ->
-            val lrc = File(c.substringBeforeLast('.') + ".lrc")
-            runCatching { if (lrc.canRead()) return LeitorLrc.ler(lrc.readText(), OrigemLetra.Arquivo) }
-        }
-        Ajustes.pastaLetras?.let { arvore -> lrcNaPasta(ctx, Uri.parse(arvore), "$base.lrc")?.let { return LeitorLrc.ler(it, OrigemLetra.Arquivo) } }
-        return null
+    fun letra(ctx: Context, f: Faixa): Letra? = textos(ctx, f).firstNotNullOfOrNull { (t, origem) -> LeitorLrc.ler(t, origem) }
+
+    /** O texto da mesma letra como está na origem, com os tempos, para o editor começar dele. */
+    fun textoDaLetra(ctx: Context, f: Faixa): String? = textos(ctx, f).firstOrNull { (t, origem) -> LeitorLrc.ler(t, origem) != null }?.first
+
+    /** Os textos de letra da faixa, do que vale mais para o que vale menos. Cada origem só é lida se a anterior não servir. */
+    private fun textos(ctx: Context, f: Faixa): Sequence<Pair<String, OrigemLetra>> = sequence {
+        Dados.letras[f.id]?.let { yield(it to OrigemLetra.Editada) }
+        etiquetas(ctx, f).letra?.let { yield(it to OrigemLetra.Embutida) }
+        val aoLado = f.caminho?.let { c -> runCatching { File(c.substringBeforeLast('.') + ".lrc").takeIf { it.canRead() }?.readBytes() }.getOrNull() }
+        if (aoLado != null) yield(textoLrc(aoLado) to OrigemLetra.Arquivo)
+        val naPasta = Ajustes.pastaLetras?.let { lrcNaPasta(ctx, Uri.parse(it), f.arquivo.substringBeforeLast('.') + ".lrc") }
+        if (naPasta != null) yield(textoLrc(naPasta) to OrigemLetra.Arquivo)
     }
 
     /** Procura o arquivo na pasta escolhida pela pessoa (só no primeiro nível, sem subpastas). */
-    private fun lrcNaPasta(ctx: Context, arvore: Uri, nome: String): String? = runCatching {
+    private fun lrcNaPasta(ctx: Context, arvore: Uri, nome: String): ByteArray? = runCatching {
         val raiz = DocumentsContract.buildChildDocumentsUriUsingTree(arvore, DocumentsContract.getTreeDocumentId(arvore))
         ctx.contentResolver.query(raiz, arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { k ->
             while (k.moveToNext()) {
                 if (k.getString(1).equals(nome, ignoreCase = true)) {
                     val doc = DocumentsContract.buildDocumentUriUsingTree(arvore, k.getString(0))
-                    return@runCatching ctx.contentResolver.openInputStream(doc)?.use { it.readBytes().toString(Charsets.UTF_8) }
+                    return@runCatching ctx.contentResolver.openInputStream(doc)?.use { it.readBytes() }
                 }
             }
         }

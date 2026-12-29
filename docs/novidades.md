@@ -1,7 +1,11 @@
-- Player de música offline: faixas, álbuns, artistas, gêneros, pastas e playlists, com pesquisa sem acento.
-- Letras sincronizadas (LRC embutida ou arquivo .lrc), inclusive por palavra, e editor para marcar o tempo.
-- Equalizador próprio de dez bandas, velocidade e tom, temporizador, fade entre faixas e ReplayGain.
-- Widget redimensionável, controles na notificação, na tela de bloqueio e no Android Auto.
-- Visual inspirado na One UI, com as cores dinâmicas do sistema, claro e escuro, e ícones próprios.
+Agora funciona a partir do Android 12.
 
-Requer Android 15 ou mais novo. Não pede acesso à internet.
+- ReplayGain: cada faixa usa o próprio volume, e não mais o da faixa anterior.
+- Mais tocadas: conta a faixa depois de meio minuto, ou da metade se ela for curta. Pular não conta mais.
+- Um arquivo que não abre não trava mais a fila: o app avisa e passa para a próxima faixa.
+- Playlists, favoritas e letras voltam certas em um celular novo, depois de restaurar o backup do Android.
+- Letras: arquivos .lrc antigos aparecem com os acentos, o editor abre a letra que já existe e avisa antes de sair sem salvar.
+- Pastas: desmarcar uma pasta não tira mais as que estão dentro dela.
+- Músicas sem álbum na mesma pasta mostram cada uma a sua capa.
+- A repetição e a ordem aleatória são lembradas ao fechar o app, e abrir um áudio por outro app não apaga mais a fila.
+- Abertura e pesquisa mais leves em bibliotecas grandes.

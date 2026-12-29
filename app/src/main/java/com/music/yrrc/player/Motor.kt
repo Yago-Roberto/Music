@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Yago Roberto Reis Costa
 package com.music.yrrc.player
 
-import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -13,10 +12,12 @@ import android.media.MediaMetadataRetriever
 import android.media.MediaRouter2
 import android.media.audiofx.AudioEffect
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.OpenableColumns
+import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -27,6 +28,7 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
@@ -36,6 +38,7 @@ import com.music.yrrc.data.Biblioteca
 import com.music.yrrc.data.Dados
 import com.music.yrrc.data.Faixa
 import com.music.yrrc.data.FilaSalva
+import com.music.yrrc.data.PERMISSAO_MUSICAS
 import com.music.yrrc.widget.Widgets
 import kotlin.math.min
 import kotlin.math.pow
@@ -73,7 +76,13 @@ object Motor {
 
     private val registro = HashMap<Long, Faixa>()
     private var ordemOriginal: List<Faixa>? = null
-    private var ganhoFaixa = 1f
+    internal var ganhoFaixa = 1f; private set
+    private var leituraGanho: Job? = null
+    /** Quanto da faixa atual já tocou de verdade, e se ela já entrou na conta das mais tocadas. */
+    private var ouvido = 0L
+    private var contada = false
+    /** Faixas seguidas que não abriram. */
+    private var falhas = 0
     private val escopo = MainScope()
     private var guardar: Job? = null
     private var relogio: Job? = null
@@ -88,6 +97,8 @@ object Motor {
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
+        repeticao = Ajustes.repeticao
+        player.repeatMode = repeticao
         player.addListener(object : Player.Listener {
             override fun onEvents(p: Player, events: Player.Events) {
                 sincronizar(events.contains(Player.EVENT_TIMELINE_CHANGED))
@@ -98,10 +109,15 @@ object Motor {
             }
 
             override fun onMediaItemTransition(item: MediaItem?, reason: Int) {
-                item?.mediaId?.toLongOrNull()?.takeIf { it >= 0 && reason != Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED }?.let(Dados::contarTocada)
+                ouvido = 0; contada = false
                 if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO && timerFimDaFaixa) cancelarTimer()
-                lerGanho()
+                // Neste aviso [atual] ainda é a faixa anterior: a nova é a do item
+                lerGanho(item?.mediaId?.toLongOrNull()?.let(registro::get))
             }
+
+            override fun onIsPlayingChanged(isPlaying: Boolean) { if (isPlaying) falhas = 0 }
+
+            override fun onPlayerError(error: PlaybackException) = pularQuebrada()
 
             override fun onAudioSessionIdChanged(audioSessionId: Int) = abrirEfeitos(audioSessionId)
         })
@@ -123,7 +139,16 @@ object Motor {
         if (a != atual) atual = a
         tocando = player.playWhenReady && player.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE &&
             (player.playbackState == Player.STATE_READY || player.playbackState == Player.STATE_BUFFERING)
-        repeticao = player.repeatMode
+        if (repeticao != player.repeatMode) { repeticao = player.repeatMode; Ajustes.mudarRepeticao(repeticao) }
+    }
+
+    /** A faixa não abriu: avisa e segue para a próxima. Se nenhuma da fila abre, para. */
+    private fun pularQuebrada() {
+        // Com a música parada ninguém pediu para tocar; o aviso fica para quando pedirem
+        if (!player.playWhenReady) return
+        // Um aviso só, mesmo que falhem várias seguidas (o cartão de memória saiu, por exemplo)
+        if (++falhas == 1) Toast.makeText(app, "Não deu para tocar \"${player.currentMediaItem?.mediaMetadata?.title ?: "a faixa"}\"", Toast.LENGTH_SHORT).show()
+        if (falhas < min(player.mediaItemCount, 30) && player.hasNextMediaItem()) { player.seekToNextMediaItem(); player.prepare() } else { falhas = 0; player.pause() }
     }
 
     fun item(f: Faixa): MediaItem = MediaItem.Builder().setMediaId(f.id.toString()).setUri(f.uri)
@@ -218,6 +243,8 @@ object Motor {
     fun remover(i: Int) { if (i in fila.indices) player.removeMediaItem(i) }
     fun irPara(i: Int) { if (i in fila.indices) { player.seekToDefaultPosition(i); player.prepare(); player.play() } }
     fun limparFila() { player.clearMediaItems(); ordemOriginal = null }
+    /** Tira da fila tudo o que vem depois da faixa atual. */
+    fun limparDepois() { if (player.currentMediaItemIndex + 1 < player.mediaItemCount) player.removeMediaItems(player.currentMediaItemIndex + 1, player.mediaItemCount) }
 
     fun alternarPlay() {
         if (tocando) player.pause()
@@ -291,14 +318,14 @@ object Motor {
         if (!::player.isInitialized) return
         player.skipSilenceEnabled = Ajustes.ignorarSilencio
         player.playbackParameters = PlaybackParameters(Ajustes.velocidade, Ajustes.tom)
-        lerGanho()
+        lerGanho(atual)
     }
 
     /** ReplayGain da faixa, só para baixar o volume: o player não passa de 100%. */
-    private fun lerGanho() {
-        val f = atual ?: fila.getOrNull(player.currentMediaItemIndex)
+    private fun lerGanho(f: Faixa?) {
+        leituraGanho?.cancel()
         if (f == null || !Ajustes.normalizar || f.id < 0) { ganhoFaixa = 1f; return }
-        escopo.launch {
+        leituraGanho = escopo.launch {
             val db = withContext(Dispatchers.IO) { Arquivos.etiquetas(app, f).ganhoDb }
             ganhoFaixa = if (db == null) 1f else min(1f, 10f.pow(db / 20f))
         }
@@ -312,10 +339,21 @@ object Motor {
         if (relogio?.isActive != true) relogio = escopo.launch { laco() }
     }
 
-    /** Volume, fade entre faixas e o tique das telas. */
+    /** A faixa conta como tocada depois de meio minuto, ou da metade se for curta. Pular não conta. */
+    internal fun tempoParaContar(duracao: Long): Long = if (duracao > 0) min(30_000L, duracao / 2) else 30_000L
+
+    private fun contar(passou: Long) {
+        val f = atual ?: return
+        if (contada || f.id < 0) return
+        ouvido += passou
+        if (ouvido >= tempoParaContar(player.duration.takeIf { it > 0 } ?: f.duracao)) { contada = true; Dados.contarTocada(f.id) }
+    }
+
+    /** Volume, fade entre faixas, a conta das mais tocadas e o tique das telas. */
     private suspend fun laco() {
         var ultimoTique = 0L
         var ultimoWidget = SystemClock.elapsedRealtime()
+        var antes = ultimoWidget
         while (true) {
             var v = ganhoFaixa
             val fade = Ajustes.fade * 1000L
@@ -328,6 +366,8 @@ object Motor {
             }
             if (player.volume != v) player.volume = v
             val agora = SystemClock.elapsedRealtime()
+            if (player.isPlaying) contar(agora - antes)
+            antes = agora
             if (player.isPlaying && agora - ultimoTique >= 250) { ultimoTique = agora; tique = player.currentPosition }
             if (agora - ultimoWidget >= 10_000) { ultimoWidget = agora; Widgets.andou(app) }
             delay(100)
@@ -354,8 +394,11 @@ object Motor {
 
     fun temPainelEfeitos(ctx: Context) = painelEfeitos().resolveActivity(ctx.packageManager) != null
 
+    /** O seletor de saída do sistema só abre por outro app a partir do Android 14. */
+    val temPainelDeSaida: Boolean get() = Build.VERSION.SDK_INT >= 34
+
     /** Abre o seletor de saída de som do próprio sistema (alto-falante, fone, Bluetooth). */
-    fun painelDeSaida(ctx: Context): Boolean = runCatching {
+    fun painelDeSaida(ctx: Context): Boolean = Build.VERSION.SDK_INT >= 34 && runCatching {
         // Dali em diante vale o que a pessoa escolher no sistema
         usarSaida(null)
         MediaRouter2.getInstance(ctx).showSystemOutputSwitcher()
@@ -369,8 +412,11 @@ object Motor {
         .getDevices(AudioManager.GET_DEVICES_OUTPUTS).filter { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER || it.type in EXTERNOS }
         .distinctBy { if (it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) "aqui" else it.productName.toString() + it.address }
 
-    private fun saidaDoSistema(): AudioDeviceInfo? = app.getSystemService(AudioManager::class.java)
-        .getAudioDevicesForAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA).build()).firstOrNull()
+    private fun saidaDoSistema(): AudioDeviceInfo? =
+        if (Build.VERSION.SDK_INT >= 33) app.getSystemService(AudioManager::class.java)
+            .getAudioDevicesForAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA).build()).firstOrNull()
+        // Antes do Android 13 o sistema não diz qual é, mas a música vai para o que estiver ligado ao telefone
+        else saidas().let { l -> l.firstOrNull { it.type != AudioDeviceInfo.TYPE_BUILTIN_SPEAKER } ?: l.firstOrNull() }
 
     fun saidaAtual(): AudioDeviceInfo? = saidaPreferida ?: saidaDoSistema()
 
@@ -415,7 +461,11 @@ object Motor {
         guardar = escopo.launch {
             delay(1500)
             val ids = fila.map { it.id }.filter { it >= 0 }
-            Dados.guardarFila(if (ids.isEmpty()) null else FilaSalva(ids, player.currentMediaItemIndex.coerceIn(0, ids.lastIndex), player.currentPosition))
+            // Um arquivo aberto por outro app não tem lugar na fila guardada: sozinho, deixa a de antes como estava
+            if (ids.isEmpty() && fila.isNotEmpty()) return@launch
+            val posicao = if ((fila.getOrNull(player.currentMediaItemIndex)?.id ?: -1) >= 0) player.currentPosition else 0
+            val original = if (aleatorio) (ordemOriginal ?: fila).map { it.id }.filter { it >= 0 } else null
+            Dados.guardarFila(if (ids.isEmpty()) null else FilaSalva(ids, fila.take(player.currentMediaItemIndex).count { it.id >= 0 }.coerceIn(0, ids.lastIndex), posicao, original))
             // Só agora a fila vazia vale para o widget, que na falta dela mostra a guardada
             if (ids.isEmpty()) Widgets.mudou(app)
         }
@@ -428,26 +478,31 @@ object Motor {
         val fs = q.ids.mapNotNull { porId[it] }
         if (fs.isEmpty()) return
         registrar(fs)
+        aleatorio = q.original != null
+        ordemOriginal = q.original?.mapNotNull { porId[it] }
         val i = q.indice.coerceIn(0, fs.lastIndex)
         player.setMediaItems(fs.map(::item), i, if (fs.getOrNull(i)?.id == q.ids.getOrNull(q.indice)) q.posicao else 0)
         player.prepare()
     }
 
     private suspend fun doAparelho(): List<Faixa> = withContext(Dispatchers.IO) {
-        if (app.checkSelfPermission(Manifest.permission.READ_MEDIA_AUDIO) != PackageManager.PERMISSION_GRANTED) return@withContext emptyList()
+        if (app.checkSelfPermission(PERMISSAO_MUSICAS) != PackageManager.PERMISSION_GRANTED) return@withContext emptyList()
         runCatching { Biblioteca.carregar(app, if (Ajustes.ignorarCurtos) Ajustes.CURTO_MS else 0L, Ajustes.pastasExcluidas) }.getOrDefault(emptyList())
     }
 
     /** Deixa a fila pronta com o app fechado, para o widget. Diz se há o que tocar. */
     suspend fun prontificar(): Boolean {
-        if (player.mediaItemCount == 0 && Dados.fila.value != null) restaurar(doAparelho().associateBy { it.id })
+        if (player.mediaItemCount == 0 && Dados.fila.value != null) { val fs = doAparelho(); Dados.conferir(app, fs); restaurar(fs.associateBy { it.id }) }
         return player.mediaItemCount > 0
     }
 
     /** A faixa em que a pessoa parou, sem mexer no player. */
     suspend fun ultimaFaixa(): Faixa? {
-        val id = Dados.fila.value?.let { it.ids.getOrNull(it.indice) } ?: return null
-        return registro[id] ?: doAparelho().firstOrNull { it.id == id }
+        fun id() = Dados.fila.value?.let { it.ids.getOrNull(it.indice) }
+        registro[id() ?: return null]?.let { return it }
+        // Num aparelho novo, conferir pode trocar o número da faixa guardada
+        val fs = doAparelho().also { Dados.conferir(app, it) }
+        return id()?.let { i -> fs.firstOrNull { it.id == i } }
     }
 
     fun posicaoGuardada(): Long = Dados.fila.value?.posicao ?: 0L

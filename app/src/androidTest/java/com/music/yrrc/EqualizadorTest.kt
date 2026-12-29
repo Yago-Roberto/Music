@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Yago Roberto Reis Costa
 package com.music.yrrc
 
-import android.Manifest
 import android.media.AudioDeviceInfo
 import androidx.annotation.OptIn
 import androidx.media3.common.audio.AudioProcessor
@@ -35,7 +34,7 @@ import org.junit.runner.RunWith
 /** O equalizador do app e a escolha de saída, com o player de verdade. */
 @RunWith(AndroidJUnit4::class)
 class EqualizadorTest {
-    @get:Rule val permissao: GrantPermissionRule = GrantPermissionRule.grant(Manifest.permission.READ_MEDIA_AUDIO)
+    @get:Rule val permissao: GrantPermissionRule = GrantPermissionRule.grant(*Amostras.PERMISSOES)
     private val inst = InstrumentationRegistry.getInstrumentation()
     private val ctx = inst.targetContext
     private lateinit var tela: ActivityScenario<MainActivity>

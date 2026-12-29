@@ -2,17 +2,22 @@
 // Copyright (C) 2026 Yago Roberto Reis Costa
 package com.music.yrrc
 
+import android.Manifest
 import android.content.ContentValues
 import android.content.Context
+import android.os.Build
 import android.provider.MediaStore
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
+import com.music.yrrc.data.PERMISSAO_MUSICAS
 
 /**
  * Põe as músicas de exemplo (scripts/amostras.py) na biblioteca do emulador, em Music/Amostras, e espera
  * o sistema ler as etiquetas. Os arquivos ficam como do app, então ele os vê mesmo antes da permissão.
  */
 object Amostras {
+    /** As que o app pede em cada Android. */
+    val PERMISSOES: Array<String> = if (Build.VERSION.SDK_INT >= 33) arrayOf(PERMISSAO_MUSICAS, Manifest.permission.POST_NOTIFICATIONS) else arrayOf(PERMISSAO_MUSICAS)
     const val PASTA = "Music/Amostras/"
     val titulos = listOf("Ó Abre Alas", "Odeon", "Gymnopédie n.º 1", "Tico-Tico no Fubá", "Clair de Lune", "Brejeiro", "Atraente", "Corta-Jaca", "Arabesque n.º 1")
 

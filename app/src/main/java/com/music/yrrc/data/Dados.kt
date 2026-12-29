@@ -3,9 +3,11 @@
 package com.music.yrrc.data
 
 import android.content.Context
+import android.provider.MediaStore
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.SnapshotStateMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -18,8 +20,8 @@ import java.io.File
 
 data class Playlist(val id: Long, val nome: String, val faixas: List<Long>, val criada: Long)
 
-/** Fila guardada para o app voltar onde parou. */
-data class FilaSalva(val ids: List<Long>, val indice: Int, val posicao: Long)
+/** Fila guardada para o app voltar onde parou. Com a ordem aleatória ligada, [original] é a ordem de antes dela. */
+data class FilaSalva(val ids: List<Long>, val indice: Int, val posicao: Long, val original: List<Long>? = null)
 
 /**
  * O que é só do app: playlists, favoritas, quantas vezes cada faixa tocou e letras editadas.
@@ -32,6 +34,10 @@ object Dados {
     val ultimaVez = mutableStateMapOf<Long, Long>()
     val letras = mutableStateMapOf<Long, String>()
     var fila = mutableStateOf<FilaSalva?>(null)
+    /** Banco de músicas do sistema a que os números das faixas pertencem, e onde cada faixa usada aqui está. */
+    private var banco: String? = null
+    private var enderecos: Map<Long, String> = emptyMap()
+    private var biblioteca: Map<Long, String> = emptyMap()
     private var arquivo: File? = null
     private val escopo = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var gravacao: Job? = null
@@ -56,9 +62,41 @@ object Dados {
             j.optJSONObject("letras")?.let { o -> o.keys().forEach { letras[it.toLong()] = o.getString(it) } }
             j.optJSONObject("fila")?.let { o ->
                 val ids = o.getJSONArray("ids")
-                fila.value = FilaSalva(List(ids.length()) { ids.getLong(it) }, o.getInt("indice"), o.getLong("posicao"))
+                val original = o.optJSONArray("original")?.let { a -> List(a.length()) { a.getLong(it) } }
+                fila.value = FilaSalva(List(ids.length()) { ids.getLong(it) }, o.getInt("indice"), o.getLong("posicao"), original)
             }
+            banco = j.optString("banco").ifEmpty { null }
+            enderecos = j.optJSONObject("enderecos")?.let { o -> o.keys().asSequence().associate { it.toLong() to o.getString(it) } }.orEmpty()
         }
+    }
+
+    /** Todas as faixas que as listas do app citam. */
+    private fun usados(): Set<Long> = HashSet<Long>().apply {
+        playlists.forEach { addAll(it.faixas) }
+        addAll(favoritas.keys); addAll(tocadas.keys); addAll(ultimaVez.keys); addAll(letras.keys)
+        fila.value?.let { addAll(it.ids); it.original?.let(::addAll) }
+    }
+
+    /**
+     * Compara o que o app guardou com a biblioteca que acabou de ser lida. Se os dados vieram de outro aparelho,
+     * acerta os números das faixas (ver [conferirNumeros]). Chamar antes de usar as listas com [faixas].
+     */
+    fun conferir(ctx: Context, faixas: List<Faixa>) {
+        if (faixas.isEmpty()) return
+        val atual = runCatching { MediaStore.getVersion(ctx) }.getOrNull() ?: banco
+        biblioteca = faixas.associate { it.id to it.endereco }
+        val r = conferirNumeros(usados(), enderecos, biblioteca, outroBanco = banco != null && banco != atual)
+        val mudou = r.troca.isNotEmpty() || r.enderecos != enderecos || banco != atual
+        banco = atual
+        enderecos = r.enderecos
+        if (r.troca.isNotEmpty()) {
+            fun List<Long>.trocar() = map { r.troca[it] ?: it }
+            fun <V> SnapshotStateMap<Long, V>.trocar() { val n = entries.associate { (id, v) -> (r.troca[id] ?: id) to v }; clear(); putAll(n) }
+            for (i in playlists.indices) playlists[i] = playlists[i].let { it.copy(faixas = it.faixas.trocar().distinct()) }
+            favoritas.trocar(); tocadas.trocar(); ultimaVez.trocar(); letras.trocar()
+            fila.value = fila.value?.let { it.copy(ids = it.ids.trocar(), original = it.original?.trocar()) }
+        }
+        if (mudou) gravar()
     }
 
     /** Grava pouco depois da última mudança, fora da linha principal. */
@@ -74,7 +112,12 @@ object Dados {
         j.put("tocadas", JSONObject().apply { tocadas.forEach { (k, v) -> put(k.toString(), v) } })
         j.put("ultimaVez", JSONObject().apply { ultimaVez.forEach { (k, v) -> put(k.toString(), v) } })
         j.put("letras", JSONObject().apply { letras.forEach { (k, v) -> put(k.toString(), v) } })
-        fila.value?.let { q -> j.put("fila", JSONObject().put("ids", JSONArray(q.ids)).put("indice", q.indice).put("posicao", q.posicao)) }
+        fila.value?.let { q ->
+            j.put("fila", JSONObject().put("ids", JSONArray(q.ids)).put("indice", q.indice).put("posicao", q.posicao).apply { q.original?.let { put("original", JSONArray(it)) } })
+        }
+        enderecos = HashMap<Long, String>().apply { usados().forEach { id -> (biblioteca[id] ?: enderecos[id])?.let { put(id, it) } } }
+        banco?.let { j.put("banco", it) }
+        j.put("enderecos", JSONObject().apply { enderecos.forEach { (k, v) -> put(k.toString(), v) } })
         val texto = j.toString()
         gravacao?.cancel()
         gravacao = escopo.launch {

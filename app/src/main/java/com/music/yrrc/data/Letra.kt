@@ -2,6 +2,10 @@
 // Copyright (C) 2026 Yago Roberto Reis Costa
 package com.music.yrrc.data
 
+import java.nio.ByteBuffer
+import java.nio.charset.CharacterCodingException
+import java.nio.charset.CodingErrorAction
+
 /** Uma palavra da letra com o instante em que começa, em milissegundos. */
 data class Palavra(val inicio: Long, val texto: String)
 
@@ -43,6 +47,19 @@ data class Letra(val linhas: List<LinhaLetra>, val sincronizada: Boolean, val or
     }
 }
 
+/** Texto de um arquivo .lrc. Os mais antigos vêm na codificação do Windows, que não é UTF-8. */
+fun textoLrc(b: ByteArray): String {
+    fun comeca(vararg s: Int) = b.size >= s.size && s.indices.all { b[it] == s[it].toByte() }
+    return when {
+        comeca(0xFF, 0xFE) -> String(b, 2, b.size - 2, Charsets.UTF_16LE)
+        comeca(0xFE, 0xFF) -> String(b, 2, b.size - 2, Charsets.UTF_16BE)
+        else -> try {
+            Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT)
+                .decode(ByteBuffer.wrap(b)).toString()
+        } catch (_: CharacterCodingException) { String(b, charset("windows-1252")) }
+    }
+}
+
 /**
  * Leitor de LRC, com as extensões mais usadas: vários tempos numa linha, `[offset:]` e o tempo de
  * cada palavra entre `<>`. Texto sem nenhum tempo vira letra sem sincronização.
@@ -62,7 +79,8 @@ object LeitorLrc {
     }
 
     fun ler(texto: String, origem: OrigemLetra = OrigemLetra.Embutida): Letra? {
-        val linhas = texto.replace("\r\n", "\n").replace('\r', '\n').split('\n')
+        // A marca de ordem de bytes no começo do arquivo esconderia o tempo da primeira linha
+        val linhas = texto.removePrefix("\uFEFF").replace("\r\n", "\n").replace('\r', '\n').split('\n')
         if (linhas.all { it.isBlank() }) return null
         if (linhas.none { tempo.containsMatchIn(it) }) {
             val simples = linhas.filterNot(cabecalho::matches).map { it.trimEnd() }.dropWhile { it.isBlank() }.dropLastWhile { it.isBlank() }

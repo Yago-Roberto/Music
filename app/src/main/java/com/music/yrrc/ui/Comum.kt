@@ -241,10 +241,7 @@ fun rememberExcluir(vm: AppViewModel): (List<Faixa>) -> Unit {
         pendentes = emptyList()
     }
     return { fs ->
-        if (fs.isNotEmpty()) {
-            pendentes = fs
-            lancar.launch(IntentSenderRequest.Builder(vm.pedidoExcluir(fs)).build())
-        }
+        if (fs.isNotEmpty()) vm.pedidoExcluir(ctx, fs)?.let { pendentes = fs; lancar.launch(IntentSenderRequest.Builder(it).build()) }
     }
 }
 

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Yago Roberto Reis Costa
 package com.music.yrrc
 
-import android.Manifest
+import android.content.ContentUris
 import androidx.media3.common.Player
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -10,8 +10,10 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import com.music.yrrc.data.Ajustes
 import com.music.yrrc.data.Biblioteca
+import com.music.yrrc.data.Dados
 import com.music.yrrc.data.Faixa
 import com.music.yrrc.player.Motor
+import kotlin.math.abs
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -23,7 +25,7 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class MotorTest {
-    @get:Rule val permissao: GrantPermissionRule = GrantPermissionRule.grant(Manifest.permission.READ_MEDIA_AUDIO)
+    @get:Rule val permissao: GrantPermissionRule = GrantPermissionRule.grant(*Amostras.PERMISSOES)
     private val inst = InstrumentationRegistry.getInstrumentation()
     private val ctx = inst.targetContext
     private lateinit var fs: List<Faixa>
@@ -107,6 +109,36 @@ class MotorTest {
     @Test fun temporizadorPausa() {
         main { Motor.tocar(fs, 0, "Teste"); Motor.desligarEm(0) }
         espera("temporizador") { !Motor.player.playWhenReady && Motor.timerFim == null }
+    }
+
+    /** O volume é o da faixa que começou, e não o da que saiu. */
+    @Test fun replayGainDaFaixaCerta() {
+        val com = fs.first { it.titulo == "Ó Abre Alas" }  // -3,2 dB na etiqueta
+        val sem = fs.first { it.titulo == "Odeon" }
+        main { Ajustes.mudarNormalizar(true); Motor.tocar(listOf(com, sem, com), 0, "Teste") }
+        espera("ganho da primeira") { abs(Motor.ganhoFaixa - 0.692f) < 0.01f }
+        main { Motor.irPara(1) }
+        espera("ganho da segunda") { Motor.atual?.id == sem.id && Motor.ganhoFaixa == 1f }
+        main { Motor.irPara(2) }
+        espera("ganho da terceira") { abs(Motor.ganhoFaixa - 0.692f) < 0.01f }
+    }
+
+    /** Um arquivo que não abre não prende a fila, e uma fila só deles para. */
+    @Test fun pulaOArquivoQueNaoAbre() {
+        fun ruim(id: Long) = fs[0].copy(id = id, uri = ContentUris.withAppendedId(Biblioteca.colecao, id))
+        main { Motor.tocar(listOf(ruim(999_999_991), ruim(999_999_992), fs[1]), 0, "Teste") }
+        espera("pular") { Motor.tocando && Motor.atual?.id == fs[1].id && Motor.player.currentPosition > 200 }
+        main { Motor.tocar(listOf(ruim(999_999_991), ruim(999_999_992)), 0, "Teste") }
+        espera("parar") { !Motor.player.playWhenReady && Motor.indice == 1 }
+    }
+
+    /** Pular várias faixas não enche as mais tocadas; ouvir metade de uma curta conta uma vez. */
+    @Test fun contaSoOQueFoiOuvido() {
+        val antes = main { fs.associate { it.id to (Dados.tocadas[it.id] ?: 0) } }
+        main { Motor.tocar(fs, 0, "Teste") }
+        for (i in 1..3) { espera("tocar $i") { Motor.tocando && Motor.player.isPlaying && Motor.indice == i - 1 }; main { Motor.proxima() } }
+        espera("ouvir metade") { (Dados.tocadas[fs[3].id] ?: 0) == antes.getValue(fs[3].id) + 1 }
+        for (f in fs.take(3)) assertEquals(f.titulo, antes[f.id], main { Dados.tocadas[f.id] ?: 0 })
     }
 
     @Test fun relogioSoAndaTocando() {

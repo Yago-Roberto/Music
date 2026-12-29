@@ -96,10 +96,7 @@ fun TelaFila(vm: AppViewModel) {
                     BotaoIcone(G.More, { menu = true })
                     Menu(menu, { menu = false }) {
                         DropdownMenuItem({ Text("Salvar como playlist") }, { menu = false; salvar = true })
-                        DropdownMenuItem({ Text("Limpar o que vem depois") }, {
-                            menu = false
-                            for (k in Motor.fila.lastIndex downTo Motor.indice + 1) Motor.remover(k)
-                        })
+                        DropdownMenuItem({ Text("Limpar o que vem depois") }, { menu = false; Motor.limparDepois() })
                     }
                 }
             }

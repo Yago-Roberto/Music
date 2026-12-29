@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Yago Roberto Reis Costa
 package com.music.yrrc
 
-import android.Manifest
 import android.content.Intent
 import android.graphics.Bitmap
 import androidx.test.core.app.ActivityScenario
@@ -25,7 +24,7 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class PrintsTest {
-    @get:Rule val permissao: GrantPermissionRule = GrantPermissionRule.grant(Manifest.permission.READ_MEDIA_AUDIO, Manifest.permission.POST_NOTIFICATIONS)
+    @get:Rule val permissao: GrantPermissionRule = GrantPermissionRule.grant(*Amostras.PERMISSOES)
     private val inst = InstrumentationRegistry.getInstrumentation()
     private val ctx = inst.targetContext
 

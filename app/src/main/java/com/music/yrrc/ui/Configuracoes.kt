@@ -98,7 +98,7 @@ fun TelaConfiguracoes(vm: AppViewModel) {
             item {
                 Cartao {
                     Column {
-                        LinhaAjuste(null, "Pastas de música", "${contagem(vm.todasPastas.count { p -> Ajustes.pastasExcluidas.none { p.startsWith(it) } }, "pasta", "pastas")} na biblioteca") { vm.ir(Tela.Pastas) }
+                        LinhaAjuste(null, "Pastas de música", "${contagem(vm.todasPastas.count { p -> p !in Ajustes.pastasExcluidas }, "pasta", "pastas")} na biblioteca") { vm.ir(Tela.Pastas) }
                         Divisoria(16.dp)
                         LinhaChave("Ignorar áudios curtos", "Menos de 30 s, como sons de mensagem", Ajustes.ignorarCurtos) { Ajustes.mudarIgnorarCurtos(it); vm.carregar() }
                         Divisoria(16.dp)
@@ -190,7 +190,7 @@ fun TelaPastas(vm: AppViewModel) {
                     Modifier.padding(horizontal = 24.dp, vertical = 8.dp), fontSize = 14.sp, color = cs.onSurfaceVariant)
             }
             items(vm.todasPastas, key = { it }) { p ->
-                val incluida = Ajustes.pastasExcluidas.none { p.startsWith(it) }
+                val incluida = p !in Ajustes.pastasExcluidas
                 Row(Modifier.fillMaxWidth().clickable {
                     Ajustes.mudarPastasExcluidas(if (incluida) Ajustes.pastasExcluidas + p else Ajustes.pastasExcluidas - p)
                     vm.carregar()

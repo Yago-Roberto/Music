@@ -2,11 +2,11 @@
 // Copyright (C) 2026 Yago Roberto Reis Costa
 package com.music.yrrc.ui
 
-import android.Manifest
 import android.app.Application
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
+import android.content.IntentSender
 import android.content.pm.PackageManager
 import android.database.ContentObserver
 import android.media.RingtoneManager
@@ -25,11 +25,11 @@ import androidx.lifecycle.viewModelScope
 import com.music.yrrc.data.Aba
 import com.music.yrrc.data.Ajustes
 import com.music.yrrc.data.Album
-import com.music.yrrc.data.Arquivos
 import com.music.yrrc.data.Biblioteca
 import com.music.yrrc.data.Dados
 import com.music.yrrc.data.Faixa
 import com.music.yrrc.data.Grupo
+import com.music.yrrc.data.PERMISSAO_MUSICAS
 import com.music.yrrc.player.Motor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -85,6 +85,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val selecao = mutableStateListOf<Long>()
     val selecionando: Boolean get() = selecao.isNotEmpty()
 
+    private class Grupos(val albuns: List<Album>, val artistas: List<Grupo>, val generos: List<Grupo>, val pastas: List<Grupo>)
+
     private var recarga: Job? = null
     private val observador = object : ContentObserver(Handler(Looper.getMainLooper())) {
         override fun onChange(selfChange: Boolean) = carregar(atraso = 800)
@@ -99,7 +101,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         ctx.contentResolver.unregisterContentObserver(observador)
     }
 
-    fun temPermissao() = ctx.checkSelfPermission(Manifest.permission.READ_MEDIA_AUDIO) == PackageManager.PERMISSION_GRANTED
+    fun temPermissao() = ctx.checkSelfPermission(PERMISSAO_MUSICAS) == PackageManager.PERMISSION_GRANTED
 
     fun aoMudarPermissao() {
         permitido = temPermissao()
@@ -117,12 +119,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 else runCatching { Biblioteca.carregar(ctx, curtos, emptySet()).map { it.pasta }.distinct() }.getOrDefault(emptyList())
                 l to t.sortedWith(Biblioteca.comparaTexto)
             }
+            // Agrupar milhares de faixas leva tempo de tela: fica fora da linha principal
+            val g = withContext(Dispatchers.Default) { Grupos(Biblioteca.albuns(lista), Biblioteca.artistas(lista), Biblioteca.generos(lista), Biblioteca.pastas(lista)) }
+            Dados.conferir(ctx, lista)
             faixas = lista
             porId = lista.associateBy { it.id }
-            albuns = Biblioteca.albuns(lista)
-            artistas = Biblioteca.artistas(lista)
-            generos = Biblioteca.generos(lista)
-            pastas = Biblioteca.pastas(lista)
+            albuns = g.albuns
+            artistas = g.artistas
+            generos = g.generos
+            pastas = g.pastas
             todasPastas = todas
             carregando = false
             Motor.biblioteca(porId)
@@ -183,17 +188,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // ---------- Ações sobre faixas ----------
 
     fun compartilhar(c: Context, fs: List<Faixa>) {
-        if (fs.isEmpty()) return
+        if (fs.isEmpty() || !cabe(c, fs)) return
         val i = if (fs.size == 1) Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, fs[0].uri)
         else Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(fs.map { it.uri }))
         i.type = fs.map { it.mime }.distinct().singleOrNull() ?: "audio/*"
         i.clipData = ClipData.newRawUri(null, fs[0].uri).apply { fs.drop(1).forEach { addItem(ClipData.Item(it.uri)) } }
         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        c.startActivity(Intent.createChooser(i, null))
+        runCatching { c.startActivity(Intent.createChooser(i, null)) }.onFailure { avisar(c, "O sistema não abriu o compartilhamento") }
     }
 
+    /** O Android limita o tamanho de um pedido entre apps; passar dele fecharia o app. */
+    private fun cabe(c: Context, fs: List<Faixa>): Boolean = (fs.size <= MAXIMO_PEDIDO).also { if (!it) avisar(c, "Escolha até $MAXIMO_PEDIDO faixas por vez") }
+
     /** Pedido de exclusão do próprio sistema: o Android mostra a confirmação e apaga os arquivos. */
-    fun pedidoExcluir(fs: List<Faixa>) = MediaStore.createDeleteRequest(ctx.contentResolver, fs.map { it.uri }).intentSender
+    fun pedidoExcluir(c: Context, fs: List<Faixa>): IntentSender? {
+        if (!cabe(c, fs)) return null
+        return runCatching { MediaStore.createDeleteRequest(ctx.contentResolver, fs.map { it.uri }).intentSender }
+            .onFailure { avisar(c, "O sistema não abriu a exclusão") }.getOrNull()
+    }
 
     fun excluidas(fs: List<Faixa>) {
         Dados.esquecer(fs.map { it.id }.toSet())
@@ -209,6 +221,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         return runCatching { RingtoneManager.setActualDefaultRingtoneUri(c, tipo, f.uri) }.isSuccess
     }
-
-    fun recarregarCapas() { Arquivos.esquecerCapas() }
 }
+
+private const val MAXIMO_PEDIDO = 500

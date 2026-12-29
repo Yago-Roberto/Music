@@ -91,7 +91,7 @@ fun SaidaDialogo(aoFechar: () -> Unit) {
             runCatching { ctx.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }.onFailure { avisar(ctx, "O sistema não abriu o Bluetooth") }
             aoFechar()
         }
-        ItemFolha(G.Saida, "Painel do sistema") {
+        if (Motor.temPainelDeSaida) ItemFolha(G.Saida, "Painel do sistema") {
             if (!Motor.painelDeSaida(ctx)) avisar(ctx, "O sistema não abriu o seletor de saída")
             aoFechar()
         }

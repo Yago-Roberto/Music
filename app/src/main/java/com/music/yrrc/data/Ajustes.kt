@@ -30,6 +30,7 @@ object Ajustes {
         semDuplicadas = p.getBoolean("semDuplicadas", true)
         tocarListaInteira = p.getBoolean("tocarListaInteira", true)
         externosIniciam = p.getBoolean("externosIniciam", false)
+        repeticao = p.getInt("repeticao", 0)
         ordem = Ordem.entries.firstOrNull { it.name == p.getString("ordem", null) } ?: Ordem.Titulo
         crescente = p.getBoolean("crescente", true)
         tamanhoLetra = p.getInt("tamanhoLetra", 28)
@@ -52,6 +53,8 @@ object Ajustes {
     var semDuplicadas by mutableStateOf(true); private set
     var tocarListaInteira by mutableStateOf(true); private set
     var externosIniciam by mutableStateOf(false); private set
+    /** Como a fila repete, no valor do player: não repete, só a faixa ou a fila toda. */
+    var repeticao by mutableStateOf(0); private set
     var ordem by mutableStateOf(Ordem.Titulo); private set
     var crescente by mutableStateOf(true); private set
     var tamanhoLetra by mutableStateOf(28); private set
@@ -73,6 +76,7 @@ object Ajustes {
     fun mudarSemDuplicadas(v: Boolean) { semDuplicadas = v; gravar { putBoolean("semDuplicadas", v) } }
     fun mudarTocarListaInteira(v: Boolean) { tocarListaInteira = v; gravar { putBoolean("tocarListaInteira", v) } }
     fun mudarExternosIniciam(v: Boolean) { externosIniciam = v; gravar { putBoolean("externosIniciam", v) } }
+    fun mudarRepeticao(v: Int) { repeticao = v; gravar { putInt("repeticao", v) } }
     fun mudarOrdem(o: Ordem, c: Boolean) { ordem = o; crescente = c; gravar { putString("ordem", o.name); putBoolean("crescente", c) } }
     fun mudarTamanhoLetra(v: Int) { tamanhoLetra = v; gravar { putInt("tamanhoLetra", v) } }
     fun mudarPastaLetras(v: String?) { pastaLetras = v; gravar { putString("pastaLetras", v) } }

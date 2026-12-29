@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Yago Roberto Reis Costa
 package com.music.yrrc.player
 
-import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Process
@@ -22,6 +21,7 @@ import com.music.yrrc.data.Ajustes
 import com.music.yrrc.data.Biblioteca
 import com.music.yrrc.data.Dados
 import com.music.yrrc.data.Faixa
+import com.music.yrrc.data.PERMISSAO_MUSICAS
 import com.music.yrrc.data.contagem
 import com.music.yrrc.data.ordenar
 import com.music.yrrc.data.procurar
@@ -39,9 +39,9 @@ class ParaCarro(private val ctx: Context, private val escopo: CoroutineScope) : 
     private var faixas: List<Faixa>? = null
 
     private suspend fun faixas(): List<Faixa> = faixas ?: withContext(Dispatchers.IO) {
-        if (ctx.checkSelfPermission(Manifest.permission.READ_MEDIA_AUDIO) != PackageManager.PERMISSION_GRANTED) return@withContext emptyList()
+        if (ctx.checkSelfPermission(PERMISSAO_MUSICAS) != PackageManager.PERMISSION_GRANTED) return@withContext emptyList()
         runCatching { Biblioteca.carregar(ctx, if (Ajustes.ignorarCurtos) Ajustes.CURTO_MS else 0L, Ajustes.pastasExcluidas) }.getOrDefault(emptyList())
-    }.also { faixas = it }
+    }.also { Dados.conferir(ctx, it); faixas = it }
 
     /** Só o próprio app, o sistema e o carro leem a biblioteca: outro app não descobre por aqui o que a pessoa ouve. */
     private fun pode(c: MediaSession.ControllerInfo) = c.isTrusted || c.uid == Process.myUid() || c.packageName in carros
