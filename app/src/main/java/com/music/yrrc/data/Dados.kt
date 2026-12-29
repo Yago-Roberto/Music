@@ -102,7 +102,10 @@ object Dados {
     }
 
     fun novaPlaylist(nome: String, faixas: List<Long> = emptyList()): Playlist {
-        val p = Playlist(System.currentTimeMillis(), nome.trim(), faixas.distinct(), System.currentTimeMillis())
+        val agora = System.currentTimeMillis()
+        // O id é a hora da criação; duas playlists no mesmo milissegundo ganham ids seguidos, sem repetir
+        val id = maxOf(agora, (playlists.maxOfOrNull { it.id } ?: 0L) + 1)
+        val p = Playlist(id, nome.trim(), faixas.distinct(), agora)
         playlists += p
         gravar()
         return p
