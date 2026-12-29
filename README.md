@@ -8,6 +8,12 @@ Player de música para Android, com visual inspirado na One UI e as cores dinâm
 Feito em Kotlin com Jetpack Compose e AndroidX Media3, sem anúncios, sem conta e sem acesso à internet: as
 músicas, as letras e as playlists ficam no celular. Projeto independente: veja o [aviso legal](#aviso-legal).
 
+<p align="center">
+  <img src="docs/prints/escuro.jpg" alt="Player no tema escuro" width="300">
+  &nbsp;
+  <img src="docs/prints/claro.jpg" alt="Biblioteca no tema claro" width="300">
+</p>
+
 ## Recursos
 
 - **Biblioteca:** faixas, álbuns, artistas e gêneros, pela biblioteca de mídia do próprio Android; pastas e
