@@ -4,7 +4,7 @@
 package com.music.yrrc.ui.common
 
 /** Ícones do app. */
-enum class G { Search, More, Plus, Back, Close, Check, Share, Trash, Info, Handle, ChevronRight, ChevronDown, ChevronUp, Pen, Mic, Clock, Fonte, Letra, Play, Pause, Aleatorio, Repetir, RepetirUma, Coracao, CoracaoCheio, Equalizador, Saida, Timer, Velocidade, Pasta, Nota, Playlist, Ordenar, Ajustes, Alarme, Grade, Pessoa, Volume, Fila, Etiqueta, Fone, Anterior, Proxima }
+enum class G { Search, More, Plus, Back, Close, Check, Share, Trash, Info, Handle, ChevronRight, ChevronDown, ChevronUp, Pen, Mic, Clock, Fonte, Letra, Play, Pause, Aleatorio, Repetir, RepetirUma, Coracao, CoracaoCheio, Equalizador, Saida, Timer, Velocidade, Pasta, Nota, Playlist, Ordenar, Ajustes, Alarme, Grade, Pessoa, Volume, Fila, Etiqueta, Fone, Anterior, Proxima, Volta5, Avanca5 }
 
 /** Um traço do ícone, na grade de 24. Espessura zero quer dizer forma preenchida. */
 internal class Traco(val d: String, val espessura: Float)
@@ -228,6 +228,16 @@ internal object Desenhos {
             Traco("M7.4,6.6 L14.6,12 L7.4,17.4 Z", 0f),
             Traco("M7.4,6.6 L14.6,12 L7.4,17.4 Z", 1.6f),
             Traco("M18,6 V18", 1.6f),
+        )
+        G.Volta5 -> listOf(
+            Traco("M12,5.75 A7.25,7.25 0 1 1 5.72,9.375", 1.6f),
+            Traco("M14.25,3.25 L11.75,5.75 L14.25,8.25", 1.6f),
+            Traco("M13.9,10.5 H11 L10.7,13 C11.15,12.6 11.65,12.45 12.15,12.45 A1.85,1.85 0 0 1 12.15,16.15 C11.4,16.15 10.8,15.85 10.35,15.3", 1.4f),
+        )
+        G.Avanca5 -> listOf(
+            Traco("M12,5.75 A7.25,7.25 0 1 0 18.28,9.375", 1.6f),
+            Traco("M9.75,3.25 L12.25,5.75 L9.75,8.25", 1.6f),
+            Traco("M13.9,10.5 H11 L10.7,13 C11.15,12.6 11.65,12.45 12.15,12.45 A1.85,1.85 0 0 1 12.15,16.15 C11.4,16.15 10.8,15.85 10.35,15.3", 1.4f),
         )
     }
 }

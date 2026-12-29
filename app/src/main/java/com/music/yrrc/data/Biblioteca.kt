@@ -46,9 +46,9 @@ data class Faixa(
 
     /**
      * Faixas com a mesma chave dividem a capa. Sem álbum na etiqueta, o Android usa o nome da pasta e junta num
-     * álbum só músicas que não têm nada a ver; nesse caso cada faixa fica com a capa dela.
+     * álbum só músicas que não têm nada a ver; nesse caso cada faixa fica com a capa dela, como os arquivos de fora.
      */
-    val chaveCapa: Long = if (album == SEM_ALBUM || album == Biblioteca.nomePasta(pasta)) -1L - id else albumId
+    val chaveCapa: Long = if (id < 0) Long.MIN_VALUE - id else if (album == SEM_ALBUM || album == Biblioteca.nomePasta(pasta)) -1L - id else albumId
 }
 
 data class Album(val id: Long, val titulo: String, val artista: String, val ano: Int, val faixas: List<Faixa>)

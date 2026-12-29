@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.DocumentsContract
+import android.provider.OpenableColumns
 import android.util.LruCache
 import android.util.Size
 import java.io.File
@@ -41,6 +42,25 @@ object Arquivos {
         var amostra = 1
         while (o.outWidth / (amostra * 2) >= px) amostra *= 2
         android.graphics.BitmapFactory.decodeByteArray(dados, 0, dados.size, android.graphics.BitmapFactory.Options().apply { inSampleSize = amostra })
+    }
+
+    /** Um arquivo que outro app mandou abrir, com os dados que ele mesmo traz. O número é negativo: não é da biblioteca. */
+    fun deFora(ctx: Context, uri: Uri): Faixa {
+        val nome = runCatching {
+            ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
+        }.getOrNull() ?: uri.lastPathSegment ?: "Arquivo"
+        var titulo = nome.substringBeforeLast('.'); var artista = "Artista desconhecido"; var album = ""; var dur = 0L
+        runCatching {
+            MediaMetadataRetriever().use { m ->
+                m.setDataSource(ctx, uri)
+                m.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)?.let { titulo = it }
+                m.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)?.let { artista = it }
+                m.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM)?.let { album = it }
+                dur = m.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+            }
+        }
+        return Faixa(-1L - (System.nanoTime() and 0xffffffffL), uri, titulo, artista, album, -1, artista, dur, 0, 0, 0, "",
+            "", nome, 0, ctx.contentResolver.getType(uri) ?: "audio/*", 0, null)
     }
 
     fun esquecerCapas() { capas.evictAll(); synchronized(semCapa) { semCapa.clear() } }

@@ -20,6 +20,8 @@ músicas, as letras e as playlists ficam no celular. Projeto independente: veja 
   playlists na barra de baixo; pesquisa sem acento; ordenação; seleção de várias faixas.
 - **Player:** capa grande com o fundo tingido pela cor dela, arrastar a capa para os lados troca de faixa,
   ordem aleatória, repetir, favoritas, velocidade e tom, temporizador e fade entre faixas.
+- **Áudio avulso:** abrir um arquivo por outro app mostra um cartão com os controles, sem mexer na fila; dali dá
+  para passar ao player completo.
 - **Letras:** LRC embutida no arquivo (MP3, FLAC, Ogg e Opus), inclusive com tempo por palavra, ou um `.lrc`
   com o mesmo nome da música. Dá para escrever e sincronizar uma letra no app ("Marcar tempo").
 - **Som:** equalizador próprio de dez bandas, com predefinições, que o app processa e por isso funciona em

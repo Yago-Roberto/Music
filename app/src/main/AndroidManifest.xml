@@ -51,7 +51,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="android.intent.category.APP_MUSIC" />
             </intent-filter>
-            <!-- "Abrir com" para um arquivo de áudio -->
+        </activity>
+
+        <!-- "Abrir com" para um arquivo de áudio: um cartão por cima do app que mandou abrir -->
+        <activity
+            android:name=".AudioAvulso"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Musica.Cartao"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

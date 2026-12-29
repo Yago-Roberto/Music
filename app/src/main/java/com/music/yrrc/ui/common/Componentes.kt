@@ -243,6 +243,7 @@ fun descricaoPadrao(g: G): String = when (g) {
     G.Aleatorio -> "Ordem aleatória"; G.Repetir, G.RepetirUma -> "Repetir"; G.Coracao -> "Favoritar"
     G.CoracaoCheio -> "Tirar das favoritas"; G.Ordenar -> "Ordenar"; G.Fonte -> "Tamanho do texto"
     G.Letra -> "Letra"; G.Equalizador -> "Som"; G.Saida -> "Saída de som"; G.Playlist -> "Fila"
+    G.Volta5 -> "Voltar 5 segundos"; G.Avanca5 -> "Avançar 5 segundos"
     else -> g.name
 }
 

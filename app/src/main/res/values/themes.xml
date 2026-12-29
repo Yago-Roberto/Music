@@ -8,4 +8,11 @@
         <item name="android:windowSplashScreenBackground">@color/fundo</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_vazio</item>
     </style>
+
+    <!-- Tela sem fundo: quem escurece o que está atrás e anima o cartão é o próprio desenho -->
+    <style name="Theme.Musica.Cartao">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
 </resources>

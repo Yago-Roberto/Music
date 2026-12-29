@@ -89,8 +89,8 @@ fun avisar(ctx: android.content.Context, t: String) = Toast.makeText(ctx, t, Toa
 fun capaDe(f: Faixa?, px: Int): Bitmap? {
     val ctx = LocalContext.current
     // Começa pela que já está na memória, para a capa não piscar ao mudar de tela ou de faixa
-    val b by produceState(f?.let { Arquivos.capaPronta(it, px) }, f?.albumId, f?.id, px) {
-        value = if (f == null || f.id < 0) null else withContext(Dispatchers.IO) { Arquivos.capa(ctx, f, px) }
+    val b by produceState(f?.let { Arquivos.capaPronta(it, px) }, f?.id, px) {
+        value = if (f == null) null else withContext(Dispatchers.IO) { Arquivos.capa(ctx, f, px) }
     }
     return b
 }
@@ -124,7 +124,7 @@ private val cores = HashMap<Long, Color>()
 @Composable
 fun corDaCapa(f: Faixa?): Color? {
     val b = capaDe(f, 256)
-    val c by produceState(f?.let { cores[it.albumId] }, b) {
+    val c by produceState(f?.let { cores[it.chaveCapa] }, b) {
         value = b?.let { bm ->
             withContext(Dispatchers.Default) {
                 val p = Bitmap.createScaledBitmap(bm, 24, 24, true)
@@ -137,7 +137,7 @@ fun corDaCapa(f: Faixa?): Color? {
                     r += rr * w; g += gg * w; bl += bb * w; peso += w
                 }
                 Color(r / peso, g / peso, bl / peso)
-            }.also { cor -> if (f != null && Arquivos.capaPronta(f, 256) === bm) cores[f.albumId] = cor }
+            }.also { cor -> if (f != null && Arquivos.capaPronta(f, 256) === bm) cores[f.chaveCapa] = cor }
         }
     }
     return c

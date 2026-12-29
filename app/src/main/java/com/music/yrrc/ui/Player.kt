@@ -176,22 +176,26 @@ fun TopoPlayer(sobre: String, titulo: String, aoFechar: () -> Unit, acao: (@Comp
     }
 }
 
-/** Barra de progresso com os tempos. Arrastar só busca ao soltar. */
+/** Progresso da faixa que está no player do app. */
 @Composable
 fun Progresso(modifier: Modifier = Modifier) {
-    val cs = MaterialTheme.colorScheme
     @Suppress("UNUSED_VARIABLE") val t = Motor.tique
-    val f = Motor.atual
-    val dur = Motor.player.duration.takeIf { it > 0 } ?: f?.duracao ?: 0L
+    BarraTempo(Motor.player.currentPosition, Motor.player.duration.takeIf { it > 0 } ?: Motor.atual?.duracao ?: 0L, corDestaque(), Motor::ir, modifier)
+}
+
+/** Barra de progresso com os tempos. Arrastar só busca ao soltar. */
+@Composable
+fun BarraTempo(agora: Long, dur: Long, cor: Color, aoBuscar: (Long) -> Unit, modifier: Modifier = Modifier) {
+    val cs = MaterialTheme.colorScheme
     var arrastando by remember { mutableStateOf(false) }
     var valor by remember { mutableFloatStateOf(0f) }
-    val pos = if (arrastando) (valor * dur).toLong() else Motor.player.currentPosition
+    val pos = if (arrastando) (valor * dur).toLong() else agora
     Column(modifier) {
         BarraValor(
             if (arrastando) valor else if (dur > 0) (pos.toFloat() / dur).coerceIn(0f, 1f) else 0f,
             { arrastando = true; valor = it }, "Posição na faixa",
-            aoSoltar = { Motor.ir((valor * dur).toLong()); arrastando = false },
-            cor = corDestaque(), falado = "${tempo(pos)} de ${tempo(dur)}",
+            aoSoltar = { aoBuscar((valor * dur).toLong()); arrastando = false },
+            cor = cor, falado = "${tempo(pos)} de ${tempo(dur)}",
         )
         Row(Modifier.fillMaxWidth().padding(horizontal = 9.dp)) {
             Text(tempo(pos), fontSize = 12.sp, color = cs.onSurfaceVariant)
@@ -208,7 +212,7 @@ fun Progresso(modifier: Modifier = Modifier) {
 @Composable
 fun PainelPlayer(vm: AppViewModel, naLetra: Boolean = false) {
     val cs = MaterialTheme.colorScheme
-    val aberta = Ajustes.acoesAbertas
+    val aberta = vm.acoesAbertas
     var velocidade by remember { mutableStateOf(false) }
     BackHandler(aberta && velocidade) { velocidade = false }
     val giro by animateFloatAsState(if (aberta) 180f else 0f, spring(0.7f, Spring.StiffnessMediumLow), label = "giro")
@@ -238,7 +242,7 @@ fun PainelPlayer(vm: AppViewModel, naLetra: Boolean = false) {
             BotaoIcone(G.Anterior, Motor::anterior, tamanho = 52.dp)
             BotaoTocar()
             BotaoIcone(G.Proxima, Motor::proxima, tamanho = 52.dp)
-            BotaoIcone(G.ChevronUp, { velocidade = false; Ajustes.mudarAcoesAbertas(!aberta) }, Modifier.graphicsLayer { rotationZ = giro }, tamanho = 48.dp,
+            BotaoIcone(G.ChevronUp, { velocidade = false; vm.acoesAbertas = !aberta }, Modifier.graphicsLayer { rotationZ = giro }, tamanho = 48.dp,
                 descricao = if (aberta) "Fechar as ações" else "Abrir as ações")
         }
     }
@@ -360,7 +364,7 @@ fun Tocando(vm: AppViewModel) {
                     if (formato.isNotEmpty()) Selo(formato)
                     if (Motor.timerFim != null || Motor.timerFimDaFaixa) { Spacer(Modifier.width(6.dp)); Selo(if (Motor.timerFimDaFaixa) "Para no fim da faixa" else "Desliga ${relogio(Motor.timerFim!!)}") }
                     // Com a pílula fechada, a velocidade diferente da normal aparece aqui
-                    if (!Ajustes.acoesAbertas && Ajustes.velocidade != 1f) { Spacer(Modifier.width(6.dp)); Selo(textoVelocidade()) }
+                    if (!vm.acoesAbertas && Ajustes.velocidade != 1f) { Spacer(Modifier.width(6.dp)); Selo(textoVelocidade()) }
                 }
             }
             PainelPlayer(vm)

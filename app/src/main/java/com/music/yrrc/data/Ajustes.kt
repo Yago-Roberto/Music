@@ -36,7 +36,6 @@ object Ajustes {
         tamanhoLetra = p.getInt("tamanhoLetra", 28)
         pastaLetras = p.getString("pastaLetras", null)
         equalizador = p.getString("equalizador10", null)
-        acoesAbertas = p.getBoolean("acoesAbertas", true)
     }
 
     private fun gravar(f: SharedPreferences.Editor.() -> Unit) { if (::p.isInitialized) p.edit().apply(f).apply() }
@@ -63,9 +62,6 @@ object Ajustes {
     /** Como está o equalizador, no formato que o Equalizacao lê. */
     var equalizador by mutableStateOf<String?>(null); private set
 
-    /** A pílula de ações do player, que abre e fecha na setinha. */
-    var acoesAbertas by mutableStateOf(true); private set
-
     fun mudarFade(v: Int) { fade = v; gravar { putInt("fade", v) } }
     fun mudarIgnorarSilencio(v: Boolean) { ignorarSilencio = v; gravar { putBoolean("ignorarSilencio", v) } }
     fun mudarNormalizar(v: Boolean) { normalizar = v; gravar { putBoolean("normalizar", v) } }
@@ -80,7 +76,6 @@ object Ajustes {
     fun mudarOrdem(o: Ordem, c: Boolean) { ordem = o; crescente = c; gravar { putString("ordem", o.name); putBoolean("crescente", c) } }
     fun mudarTamanhoLetra(v: Int) { tamanhoLetra = v; gravar { putInt("tamanhoLetra", v) } }
     fun mudarPastaLetras(v: String?) { pastaLetras = v; gravar { putString("pastaLetras", v) } }
-    fun mudarAcoesAbertas(v: Boolean) { acoesAbertas = v; gravar { putBoolean("acoesAbertas", v) } }
     fun mudarEqualizador(v: String?) { equalizador = v; gravar { putString("equalizador10", v) } }
 
     const val CURTO_MS = 30_000L

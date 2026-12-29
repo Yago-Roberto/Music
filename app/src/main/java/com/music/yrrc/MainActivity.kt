@@ -57,12 +57,14 @@ class MainActivity : ComponentActivity() {
 
     private fun tratar(i: Intent?) {
         when {
-            i?.action == Intent.ACTION_VIEW && i.data != null -> { Motor.tocarArquivo(this, i.data!!); vm.ir(Tela.Tocando) }
+            i?.action == Intent.ACTION_VIEW && i.data != null -> { Motor.tocarArquivo(this, i.data!!, i.getLongExtra(POSICAO, 0L)); vm.ir(Tela.Tocando) }
             i?.action == ABRIR_PLAYER && Motor.atual != null -> vm.ir(Tela.Tocando)
         }
     }
 
     companion object {
         const val ABRIR_PLAYER = "com.music.yrrc.ABRIR_PLAYER"
+        /** Por onde começar o arquivo que veio do cartão de áudio avulso, em milissegundos. */
+        const val POSICAO = "com.music.yrrc.POSICAO"
     }
 }

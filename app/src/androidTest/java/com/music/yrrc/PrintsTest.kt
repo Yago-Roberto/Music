@@ -14,6 +14,8 @@ import com.music.yrrc.player.Motor
 import com.music.yrrc.ui.Tela
 import com.music.yrrc.ui.TipoLista
 import java.io.File
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -82,8 +84,15 @@ class PrintsTest {
             print("selecao_$tema")
             cena.onActivity { it.vm.selecao.clear() }
 
-            cena.onActivity { it.vm.ir(Tela.Tocando) }
+            // A pílula fica como a pessoa deixou enquanto anda pelo player, e volta fechada quando ele abre de novo
+            cena.onActivity { a ->
+                a.vm.ir(Tela.Tocando); a.vm.acoesAbertas = true
+                a.vm.ir(Tela.Fila); a.vm.voltar(); assertTrue(a.vm.acoesAbertas)
+                a.vm.fecharPlayer(); a.vm.ir(Tela.Tocando); assertFalse(a.vm.acoesAbertas)
+            }
             print("tocando_$tema", 2200)
+            cena.onActivity { it.vm.acoesAbertas = true }
+            print("tocando_acoes_$tema")
             cena.onActivity { it.vm.ir(Tela.Letra) }
             print("letra_$tema", 2200)
             cena.onActivity { it.vm.ir(Tela.Fila) }

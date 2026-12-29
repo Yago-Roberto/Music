@@ -69,6 +69,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Aba da barra de baixo: Biblioteca, Playlists e Pastas. */
     var aba by mutableIntStateOf(0)
     var abaBiblioteca by mutableStateOf(Aba.Faixas)
+    /** A pílula do player com letra, fila, som e velocidade. Começa fechada toda vez que o player abre. */
+    var acoesAbertas by mutableStateOf(false)
 
     var permitido by mutableStateOf(temPermissao()); private set
     var carregando by mutableStateOf(true); private set
@@ -143,6 +145,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         selecao.clear()
         // O equalizador abre a partir do Som e volta para ele
         if (t.doPlayer) pilha.removeAll { it.doPlayer && it !is Tela.Tocando && !(t is Tela.Equalizador && it is Tela.Som) }
+        if (t is Tela.Tocando) acoesAbertas = false
         if (pilha.last() != t) pilha += t
     }
 

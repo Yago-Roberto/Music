@@ -8,7 +8,6 @@ import android.content.pm.PackageManager
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
-import android.media.MediaMetadataRetriever
 import android.media.MediaRouter2
 import android.media.audiofx.AudioEffect
 import android.net.Uri
@@ -16,7 +15,6 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.provider.OpenableColumns
 import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -88,15 +86,18 @@ object Motor {
     private var relogio: Job? = null
     private var espera: Job? = null
 
+    /** Player com o equalizador do app, que pede o foco do som e pausa quando o fone sai. */
+    fun criarPlayer(ctx: Context): ExoPlayer = ExoPlayer.Builder(ctx, PartesDoPlayer(ctx))
+        .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
+        .setHandleAudioBecomingNoisy(true)
+        .setWakeMode(C.WAKE_MODE_LOCAL)
+        .build()
+
     fun iniciar(ctx: Context) {
         if (::player.isInitialized) return
         app = ctx.applicationContext
         Equalizacao.abrir()
-        player = ExoPlayer.Builder(app, PartesDoPlayer(app))
-            .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
-            .setHandleAudioBecomingNoisy(true)
-            .setWakeMode(C.WAKE_MODE_LOCAL)
-            .build()
+        player = criarPlayer(app)
         repeticao = Ajustes.repeticao
         player.repeatMode = repeticao
         player.addListener(object : Player.Listener {
@@ -191,26 +192,13 @@ object Motor {
         return l.map(::item) to i
     }
 
-    /** "Abrir com" de outro app: toca o arquivo sozinho, com os dados que o próprio arquivo traz. */
-    fun tocarArquivo(ctx: Context, uri: Uri) {
-        val nome = runCatching {
-            ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
-        }.getOrNull() ?: uri.lastPathSegment ?: "Arquivo"
-        var titulo = nome.substringBeforeLast('.'); var artista = "Artista desconhecido"; var album = ""; var dur = 0L
-        runCatching {
-            MediaMetadataRetriever().use { m ->
-                m.setDataSource(ctx, uri)
-                m.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)?.let { titulo = it }
-                m.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)?.let { artista = it }
-                m.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM)?.let { album = it }
-                dur = m.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
-            }
-        }
-        val f = Faixa(-1L - (System.nanoTime() and 0xffffffffL), uri, titulo, artista, album, -1, artista, dur, 0, 0, 0, "",
-            "", nome, 0, ctx.contentResolver.getType(uri) ?: "audio/*", 0, null)
+    /** Arquivo de outro app, sozinho na fila e a partir de [posicao]. */
+    fun tocarArquivo(ctx: Context, uri: Uri, posicao: Long = 0L) {
+        val f = Arquivos.deFora(ctx, uri)
         val antes = aleatorio
         aleatorio = false
         tocar(listOf(f), 0, "Arquivo")
+        if (posicao > 0) player.seekTo(posicao)
         aleatorio = antes
     }
 
@@ -345,7 +333,8 @@ object Motor {
     private fun contar(passou: Long) {
         val f = atual ?: return
         if (contada || f.id < 0) return
-        ouvido += passou
+        // Acelerada, a faixa anda mais do que o relógio
+        ouvido += (passou * Ajustes.velocidade).toLong()
         if (ouvido >= tempoParaContar(player.duration.takeIf { it > 0 } ?: f.duracao)) { contada = true; Dados.contarTocada(f.id) }
     }
 
