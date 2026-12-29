@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <!-- Paleta do sistema. Sem sufixo, a cor acompanha o modo claro ou escuro do telefone -->
+    <!-- Fundo e opacidades medidos no widget do Calendário da One UI, em três níveis -->
+    <color name="widget_fundo0_claro">#59FCFCFE</color>
+    <color name="widget_fundo1_claro">#A6FCFCFE</color>
+    <color name="widget_fundo2_claro">#FFFCFCFE</color>
+    <color name="widget_fundo0_escuro">#7F000000</color>
+    <color name="widget_fundo1_escuro">#D9000000</color>
+    <color name="widget_fundo2_escuro">#FF000000</color>
+    <color name="widget_fundo0">@color/widget_fundo0_claro</color>
+    <color name="widget_fundo1">@color/widget_fundo1_claro</color>
+    <color name="widget_fundo2">@color/widget_fundo2_claro</color>
+    <color name="widget_texto_claro">@android:color/system_neutral1_900</color>
+    <color name="widget_texto_escuro">@android:color/system_neutral1_50</color>
+    <color name="widget_texto">@color/widget_texto_claro</color>
+    <color name="widget_apoio_claro">@android:color/system_neutral2_600</color>
+    <color name="widget_apoio_escuro">@android:color/system_neutral2_300</color>
+    <color name="widget_apoio">@color/widget_apoio_claro</color>
+    <color name="widget_botao_claro">@android:color/system_accent2_200</color>
+    <color name="widget_botao_escuro">@android:color/system_accent2_700</color>
+    <color name="widget_botao">@color/widget_botao_claro</color>
+    <color name="widget_barra_claro">@android:color/system_accent1_600</color>
+    <color name="widget_barra_escuro">@android:color/system_accent1_200</color>
+    <color name="widget_barra">@color/widget_barra_claro</color>
+    <string name="widget_nome">Player</string>
+    <string name="widget_descricao">Controla a música sem abrir o app</string>
+</resources>

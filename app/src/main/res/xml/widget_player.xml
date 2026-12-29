@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- 2x2 por padrão, de 1x1 a 4x4 -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:targetCellWidth="2" android:targetCellHeight="2"
+    android:minWidth="110dp" android:minHeight="110dp"
+    android:minResizeWidth="40dp" android:minResizeHeight="40dp"
+    android:maxResizeWidth="420dp" android:maxResizeHeight="480dp"
+    android:resizeMode="horizontal|vertical"
+    android:initialLayout="@layout/widget_medio" android:previewLayout="@layout/widget_medio"
+    android:configure="com.music.yrrc.widget.ConfigurarWidget"
+    android:widgetFeatures="reconfigurable|configuration_optional"
+    android:description="@string/widget_descricao"
+    android:widgetCategory="home_screen" android:updatePeriodMillis="0"
+    app:widgetStyle="colorful"
+    app:widgetSize="small|wideSmall|medium|large|extraLarge"
+    app:previewLayoutSmall="@layout/widget_controles"
+    app:previewLayoutWideSmall="@layout/widget_linha"
+    app:previewLayoutMedium="@layout/widget_medio"
+    app:previewLayoutLarge="@layout/widget_largo"
+    app:previewLayoutExtraLarge="@layout/widget_grande" />

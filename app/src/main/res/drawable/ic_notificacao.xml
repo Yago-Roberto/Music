@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Copyright (C) 2026 Yago Roberto Reis Costa -->
+<!-- Nota do ícone do app, para a notificação -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="720" android:viewportHeight="720">
+    <group android:translateX="-169" android:translateY="-141">
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="78" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M554,640 V262 Q554,226 590,226 C694,232 772,318 776,452 M282,640 a136,136 0 1,0 272,0 a136,136 0 1,0 -272,0" />
+    </group>
+</vector>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_fundo" android:backgroundTint="@color/widget_fundo1" android:theme="@android:style/Theme.DeviceDefault.DayNight">
+<LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:paddingHorizontal="12dp">
+    <TextView android:id="@+id/titulo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/app_name"
+        android:textColor="@color/widget_texto" android:textSize="17sp" android:textFontWeight="600" android:maxLines="1" android:ellipsize="end" />
+    <TextView android:id="@+id/artista" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Artista"
+        android:textColor="@color/widget_apoio" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" />
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:orientation="horizontal" android:gravity="center">
+<ImageView android:id="@+id/anterior" android:layout_width="44dp" android:layout_height="44dp" android:padding="9dp"
+    android:src="@drawable/widget_anterior" android:tint="@color/widget_texto" android:contentDescription="Faixa anterior" />
+<FrameLayout android:layout_width="46dp" android:layout_height="46dp">
+    <ImageView android:id="@+id/circulo" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:src="@drawable/widget_circulo" android:tint="@color/widget_botao" android:importantForAccessibility="no" />
+    <ImageView android:id="@+id/tocar" android:layout_width="match_parent" android:layout_height="match_parent" android:padding="11dp"
+        android:src="@drawable/widget_tocar" android:tint="@color/widget_texto" android:contentDescription="Tocar" />
+</FrameLayout>
+<ImageView android:id="@+id/proxima" android:layout_width="44dp" android:layout_height="44dp" android:padding="9dp"
+    android:src="@drawable/widget_proxima" android:tint="@color/widget_texto" android:contentDescription="Próxima faixa" />
+</LinearLayout>
+</LinearLayout>
+<ProgressBar android:id="@+id/progresso" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="3dp"
+    android:layout_gravity="bottom" android:layout_marginHorizontal="30dp" android:layout_marginBottom="1dp" android:max="1000"
+    android:progressDrawable="@drawable/widget_progresso" android:progressTint="@color/widget_barra" android:progressBackgroundTint="#33808080" android:importantForAccessibility="no" />
+</FrameLayout>

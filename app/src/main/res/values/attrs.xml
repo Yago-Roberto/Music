@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!--
+    Atributos da One UI Home, sem documentação oficial. Com eles e um fundo translúcido no @android:id/background,
+    ela desfoca o papel de parede atrás do widget (One UI 7 ou mais nova). Outros launchers ignoram.
+    Descoberta de https://github.com/thatjoshguy67/blur-widget-demo (MIT).
+-->
+<resources>
+    <attr name="widgetStyle" format="integer">
+        <flag name="colorful" value="0x1" />
+        <flag name="monotone" value="0x2" />
+    </attr>
+    <attr name="widgetSize" format="integer">
+        <flag name="tiny" value="0x1" />
+        <flag name="small" value="0x2" />
+        <flag name="wideSmall" value="0x4" />
+        <flag name="medium" value="0x8" />
+        <flag name="large" value="0x10" />
+        <flag name="extraLarge" value="0x20" />
+        <flag name="extraLargeLong" value="0x40" />
+    </attr>
+    <attr name="previewLayoutSmall" format="reference" />
+    <attr name="previewLayoutWideSmall" format="reference" />
+    <attr name="previewLayoutMedium" format="reference" />
+    <attr name="previewLayoutLarge" format="reference" />
+    <attr name="previewLayoutExtraLarge" format="reference" />
+</resources>

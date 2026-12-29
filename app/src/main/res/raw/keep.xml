@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- O app não usa estes nomes no código, mas a tela inicial da Samsung os procura para desfocar o fundo do widget -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@attr/widgetStyle,@attr/widgetSize,@attr/previewLayoutSmall,@attr/previewLayoutWideSmall,@attr/previewLayoutMedium,@attr/previewLayoutLarge,@attr/previewLayoutExtraLarge" />

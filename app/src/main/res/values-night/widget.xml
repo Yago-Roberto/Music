@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <color name="widget_fundo0">@color/widget_fundo0_escuro</color>
+    <color name="widget_fundo1">@color/widget_fundo1_escuro</color>
+    <color name="widget_fundo2">@color/widget_fundo2_escuro</color>
+    <color name="widget_texto">@color/widget_texto_escuro</color>
+    <color name="widget_apoio">@color/widget_apoio_escuro</color>
+    <color name="widget_botao">@color/widget_botao_escuro</color>
+    <color name="widget_barra">@color/widget_barra_escuro</color>
+</resources>

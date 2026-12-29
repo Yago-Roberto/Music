@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Playlists, favoritas e ajustes vão no backup do sistema. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="dados.json" />
+        <include domain="sharedpref" path="ajustes.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="dados.json" />
+        <include domain="sharedpref" path="ajustes.xml" />
+    </device-transfer>
+</data-extraction-rules>
