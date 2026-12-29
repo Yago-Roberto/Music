@@ -5,6 +5,7 @@ package com.music.yrrc
 import android.content.Intent
 import android.graphics.Bitmap
 import android.view.KeyEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -42,10 +43,14 @@ class TelaGrandeTest {
         val fim = System.currentTimeMillis() + 15_000
         while (System.currentTimeMillis() < fim) { if (condicao()) return; Thread.sleep(300) }
         print("falha_" + oque.filter { it.isLetterOrDigit() })
-        assertTrue(oque, condicao())
+        assertTrue("$oque; na tela: ${textos(inst.uiAutomation.rootInActiveWindow).take(40)}", condicao())
     }
 
-    private fun naTela(texto: String) = inst.uiAutomation.rootInActiveWindow?.findAccessibilityNodeInfosByText(texto).orEmpty().any { it.isVisibleToUser }
+    /** O Compose não atende a busca por texto do sistema, por isso a árvore é percorrida nó a nó. */
+    private fun textos(no: AccessibilityNodeInfo?): List<String> =
+        if (no == null) emptyList() else listOfNotNull(no.text?.toString().takeIf { no.isVisibleToUser }) + (0 until no.childCount).flatMap { textos(no.getChild(it)) }
+
+    private fun naTela(texto: String) = texto in textos(inst.uiAutomation.rootInActiveWindow)
 
     private fun print(nome: String) {
         inst.waitForIdleSync()
