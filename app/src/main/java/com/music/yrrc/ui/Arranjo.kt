@@ -35,8 +35,10 @@ enum class Arranjo {
 
 /** Arrumação do player aberto. */
 enum class ArranjoPlayer {
-    /** Celular e tablet em pé: a capa em cima dos botões, e a letra e a fila em telas próprias. */
+    /** Celular em pé e tablet em pé: a capa em cima dos botões, e a letra e a fila em telas próprias. */
     INTEIRO,
+    /** Celular deitado: não há altura para tudo numa coluna só, e cada tela do player se divide em dois lados. */
+    DEITADO,
     /** Capa e botões numa página; letra, fila ou som na outra. */
     PAGINAS,
     /** Dobrável grande meio aberto na mesa: capa e letra em cima da dobra, botões embaixo. */
@@ -62,7 +64,11 @@ fun arranjoPlayer(largura: Dp, altura: Dp, dobra: Dobra?): ArranjoPlayer {
         if (biblioteca != Arranjo.CELULAR && embaixo >= 300.dp) return ArranjoPlayer.MESA
         if (biblioteca == Arranjo.CELULAR && largura < 600.dp && embaixo >= 330.dp) return ArranjoPlayer.FLIP
     }
-    return if (biblioteca == Arranjo.LIVRO || biblioteca == Arranjo.TABLET) ArranjoPlayer.PAGINAS else ArranjoPlayer.INTEIRO
+    return when (biblioteca) {
+        Arranjo.LIVRO, Arranjo.TABLET -> ArranjoPlayer.PAGINAS
+        Arranjo.CELULAR if largura >= 560.dp && largura > altura -> ArranjoPlayer.DEITADO
+        else -> ArranjoPlayer.INTEIRO
+    }
 }
 
 /** Largura da página da esquerda e do vão entre as duas: seguem a dobra, se ela desce perto do meio. */
@@ -72,6 +78,9 @@ fun paginas(largura: Dp, dobra: Dobra?): Pair<Dp, Dp> =
 
 /** A dobra do aparelho tipo flip que está meio aberto; nulo em todos os outros casos. */
 val LocalMeiaDobra = staticCompositionLocalOf<Dobra?> { null }
+
+/** No celular deitado, a largura do lado esquerdo e o vão entre os dois lados do player; nulo em todos os outros casos. */
+val LocalDeitado = staticCompositionLocalOf<Pair<Dp, Dp>?> { null }
 
 /** A dobra da janela, ou nulo nos aparelhos sem dobra. */
 @Composable

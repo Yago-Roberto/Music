@@ -49,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -79,6 +80,7 @@ import com.music.yrrc.ui.common.MenuTela
 import com.music.yrrc.ui.common.Pilula
 import com.music.yrrc.ui.common.fonteVidro
 import com.music.yrrc.ui.common.margemLateral
+import com.music.yrrc.ui.common.tamanhoJanela
 import dev.chrisbanes.haze.rememberHazeState
 
 /** Tela inicial: Biblioteca, Playlists e Pastas na barra de vidro, com o miniplayer em cima dela. */
@@ -134,7 +136,13 @@ private fun AbaBiblioteca(vm: AppViewModel) {
     val aba = vm.abaBiblioteca.takeIf { it in abas } ?: abas.first()
     val contorno = LocalContorno.current
     val menuDoLado = contorno?.menu?.takeIf { it != MenuTela.PILULA }
-    val colunas = if (contorno == null) 2 else (contorno.largura / 215.dp).toInt().coerceIn(2, 6)
+    val janela = tamanhoJanela()
+    val colunas = when {
+        contorno != null -> (contorno.largura / 215.dp).toInt().coerceIn(2, 6)
+        // Deitado, duas capas por linha não caberiam na altura
+        janela.width > janela.height -> with(LocalDensity.current) { ((janela.width.toDp() - lateral * 2) / 170.dp).toInt().coerceIn(2, 6) }
+        else -> 2
+    }
     val faixas = remember(vm.faixas, Ajustes.ordem, Ajustes.crescente) { vm.faixas.ordenar(Ajustes.ordem, Ajustes.crescente) }
 
     opcoes?.let { f -> MenuFaixa(vm, f, { opcoes = null }) }

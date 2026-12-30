@@ -17,10 +17,19 @@ class ArranjoTest {
     private fun vertical(meio: Boolean, x: Int, largura: Int = 0) = Dobra(true, meio, x.dp, (x + largura).dp)
 
     @Test fun celularFicaComoEra() {
-        for ((l, a) in listOf(360 to 740, 411 to 890, 480 to 1040, 890 to 411, 1040 to 480)) {
+        for ((l, a) in listOf(360 to 740, 411 to 890, 480 to 1040)) {
             assertEquals("$l x $a", Arranjo.CELULAR, arranjo(l.dp, a.dp))
             assertEquals("$l x $a", ArranjoPlayer.INTEIRO, arranjoPlayer(l.dp, a.dp, null))
         }
+    }
+
+    @Test fun celularDeitado() {
+        for ((l, a) in listOf(640 to 360, 780 to 360, 890 to 411, 1040 to 480)) {
+            assertEquals("$l x $a", Arranjo.CELULAR, arranjo(l.dp, a.dp))
+            assertEquals("$l x $a", ArranjoPlayer.DEITADO, arranjoPlayer(l.dp, a.dp, null))
+        }
+        // metade da tela deitada: estreita demais para dois lados
+        assertEquals(ArranjoPlayer.INTEIRO, arranjoPlayer(445.dp, 411.dp, null))
     }
 
     @Test fun tablets() {

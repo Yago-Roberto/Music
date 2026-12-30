@@ -107,7 +107,8 @@ private fun NaJanela(vm: AppViewModel, janela: DpSize) {
     LaunchedEffect(vm) { snapshotFlow { vm.pilha.toList() }.collect(telas::esquecerFora) }
 
     SharedTransitionLayout(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        CompositionLocalProvider(LocalCompartilhado provides this, LocalMeiaDobra provides dobra.takeIf { doPlayer == ArranjoPlayer.FLIP }) {
+        CompositionLocalProvider(LocalCompartilhado provides this, LocalMeiaDobra provides dobra.takeIf { doPlayer == ArranjoPlayer.FLIP },
+            LocalDeitado provides if (doPlayer == ArranjoPlayer.DEITADO) paginas(janela.width, dobra) else null) {
             if (arranjo == Arranjo.CELULAR) Pilha(vm.pilha.size to vm.pilha.last(), telas, vm.pilha.size > 1) { progresso }
             else {
                 val cobre = vm.cobre

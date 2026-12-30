@@ -26,6 +26,7 @@ músicas, as letras e as playlists ficam no celular. Projeto independente: veja 
 - **Tablets e dobráveis:** no tablet, menu com as playlists, a fila ou a letra ao lado e o player embaixo; no
   dobrável aberto, a biblioteca numa página e o player na outra; meio aberto, a capa e a letra ficam de pé e os
   botões embaixo da dobra. Dobrar ou girar não perde a tela nem a rolagem.
+- **Celular deitado:** a capa de um lado e os botões, a letra ou a fila do outro.
 - **Áudio avulso:** abrir um arquivo por outro app mostra um cartão com os controles, sem mexer na fila; dali dá
   para passar ao player completo.
 - **Letras:** LRC embutida no arquivo (MP3, FLAC, Ogg e Opus), inclusive com tempo por palavra, ou um `.lrc`

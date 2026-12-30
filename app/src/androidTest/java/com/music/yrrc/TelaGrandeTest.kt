@@ -76,6 +76,11 @@ class TelaGrandeTest {
         }
         ate("celular mostra só a letra") { naTela("Letra") && !naTela("Tocando de") }
 
+        tela(890, 411)
+        ate("celular deitado mostra os versos ao lado dos botões") { naTela("Letra · Sincronizada") && naTela("Ó abre alas") }
+        cena.onActivity { assertSame("a tela não pode recomeçar", primeira, it) }
+        print("deitado_letra")
+
         tela(750, 832)
         ate("dobrável aberto mostra o player ao lado da letra") { naTela("Tocando de") && naTela("Som") }
         cena.onActivity { assertSame("a tela não pode recomeçar", primeira, it); assertEquals(Pagina.LETRA, it.vm.paginaAtual) }

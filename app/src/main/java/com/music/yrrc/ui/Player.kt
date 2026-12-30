@@ -36,20 +36,29 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -96,6 +105,7 @@ import com.music.yrrc.ui.common.G
 import com.music.yrrc.ui.common.Glyph
 import com.music.yrrc.ui.common.GlyphVivo
 import com.music.yrrc.ui.common.ItemPilula
+import com.music.yrrc.ui.common.LocalNaPagina
 import com.music.yrrc.ui.common.cede
 import com.music.yrrc.ui.common.pulsa
 import com.music.yrrc.ui.common.rememberVolta
@@ -335,7 +345,7 @@ fun BarraPlayer(itens: List<Triple<G, String, () -> Unit>>, ativo: Int = -1, mod
     val cs = MaterialTheme.colorScheme
     Row(modifier.vidro(RoundedCornerShape(33.dp), tom = cs.surfaceContainerLowest, opacidade = 0.7f).padding(7.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         itens.forEachIndexed { i, (g, r, f) ->
-            ItemPilula(g, r, i == ativo, if (i == ativo) cs.onBackground else cs.onBackground.copy(alpha = 0.8f), Modifier.width(76.dp), Modifier.clickable(onClick = f))
+            ItemPilula(g, r, i == ativo, if (i == ativo) cs.onBackground else cs.onBackground.copy(alpha = 0.8f), Modifier.weight(1f, fill = false).width(76.dp), Modifier.clickable(onClick = f))
         }
     }
 }
@@ -344,8 +354,12 @@ fun BarraPlayer(itens: List<Triple<G, String, () -> Unit>>, ativo: Int = -1, mod
 fun Tocando(vm: AppViewModel) {
     val f = Motor.atual
     if (f == null) { LaunchedEffect(Unit) { vm.fecharPlayer() }; return }
+    val lados = LocalDeitado.current
     FundoPlayer {
-        MeioAberto(
+        if (lados != null) LadoALado(lados, { TopoECapa(vm, f, vm::fecharPlayer) }) {
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) { FaixaPlayer(vm, f); PainelPlayer(vm) }
+        }
+        else MeioAberto(
             emCima = { Column(Modifier.fillMaxSize()) { TopoECapa(vm, f, vm::fecharPlayer) } },
             embaixo = { aberta, aoAbrir -> FaixaPlayer(vm, f); PainelPlayer(vm, aberta = aberta, aoAbrir = aoAbrir) },
         ) { ColunaPlayer(vm, f, vm::fecharPlayer, Modifier.fillMaxSize().navigationBarsPadding()) { PainelPlayer(vm) } }
@@ -365,6 +379,20 @@ fun MeioAberto(emCima: @Composable () -> Unit, embaixo: @Composable ColumnScope.
         Box(Modifier.fillMaxWidth().height(meia.inicio)) { emCima() }
         Spacer(Modifier.height(meia.fim - meia.inicio))
         Column(Modifier.fillMaxWidth().weight(1f).navigationBarsPadding(), verticalArrangement = Arrangement.SpaceEvenly) { embaixo(aberta) { aberta = it } }
+    }
+}
+
+/** As telas do player no celular deitado: [esquerda] com o cabeçalho e [direita] com a altura toda. */
+@Composable
+fun LadoALado(lados: Pair<Dp, Dp>, esquerda: @Composable ColumnScope.() -> Unit, direita: @Composable () -> Unit) {
+    // Deitado, a câmera e os botões do sistema ficam nas pontas da tela
+    val bordas = WindowInsets.navigationBars.union(WindowInsets.displayCutout)
+    Row(Modifier.fillMaxSize()) {
+        Column(Modifier.width(lados.first).fillMaxHeight().windowInsetsPadding(bordas.only(WindowInsetsSides.Left + WindowInsetsSides.Bottom)), content = esquerda)
+        Spacer(Modifier.width(lados.second))
+        Box(Modifier.weight(1f).fillMaxHeight().statusBarsPadding().windowInsetsPadding(bordas.only(WindowInsetsSides.Right + WindowInsetsSides.Bottom))) {
+            CompositionLocalProvider(LocalNaPagina provides true, content = direita)
+        }
     }
 }
 

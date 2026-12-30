@@ -393,7 +393,6 @@ fun BarraTopo(titulo: String, apoio: String?, estado: LazyListState, modifier: M
     val cs = MaterialTheme.colorScheme
     val m = medidasTopo()
     val progresso = progressoTitulo(estado)
-    val emPagina = LocalContorno.current != null
     val dens = LocalDensity.current
     LaunchedEffect(estado, m.faixa) {
         val faixa = m.faixa
@@ -411,8 +410,8 @@ fun BarraTopo(titulo: String, apoio: String?, estado: LazyListState, modifier: M
     Layout(
         content = {
             Box(Modifier.fillMaxWidth().height(alturaBarraDp).graphicsLayer {
-                // Ao lado do player a barra já nasce recolhida: a sombra só aparece quando algo passa atrás dela
-                alpha = if (!emPagina) progresso.value else if (estado.firstVisibleItemIndex > 0) 1f else (estado.firstVisibleItemScrollOffset / 24.dp.toPx()).coerceIn(0f, 1f)
+                // Ao lado do player e no celular deitado a barra já nasce recolhida: a sombra só aparece quando algo passa atrás dela
+                alpha = if (m.faixa > 0f) progresso.value else if (estado.firstVisibleItemIndex > 0) 1f else (estado.firstVisibleItemScrollOffset / 24.dp.toPx()).coerceIn(0f, 1f)
             }.sombraDoTopo())
             Row(
                 Modifier.fillMaxWidth().height(ALTURA_BARRA).padding(start = 14.dp, end = 14.dp),

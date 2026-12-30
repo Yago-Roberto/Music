@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -35,10 +36,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.SpanStyle
@@ -67,6 +70,7 @@ import com.music.yrrc.ui.common.desvanece
 import com.music.yrrc.ui.common.viaja
 import com.music.yrrc.ui.common.vidro
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 /** A letra da faixa, lida do arquivo ou da edição guardada no app. */
@@ -82,13 +86,25 @@ fun TelaLetra(vm: AppViewModel) {
     val f = Motor.atual
     if (f == null) { LaunchedEffect(Unit) { vm.fecharPlayer() }; return }
     val letra = letraDe(f)
+    val estado = when { letra == null -> "Sem letra"; letra.sincronizada -> "Sincronizada"; else -> "Sem sincronização" }
     val versos = @Composable { m: Modifier ->
-        TopoPlayer("Letra", when { letra == null -> "Sem letra"; letra.sincronizada -> "Sincronizada"; else -> "Sem sincronização" }, vm::fecharPlayer)
+        TopoPlayer("Letra", estado, vm::fecharPlayer)
         FaixaLetra(f, letra)
         CorpoLetra(vm, f, letra, m)
     }
+    val lados = LocalDeitado.current
     FundoPlayer {
-        MeioAberto(
+        if (lados != null) LadoALado(lados, {
+            TopoPlayer(if (letra == null) estado else "Letra · $estado", f.titulo, vm::fecharPlayer)
+            // A capa fica com o que sobra e some aos poucos quando a pílula abre e não deixa lugar para ela
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                val lado = maxHeight - 16.dp
+                if (lado >= 32.dp) Box(Modifier.graphicsLayer { alpha = ((lado - 32.dp) / 24.dp).coerceIn(0f, 1f) }) { CapaGrande(f, lado) }
+            }
+            Progresso(Modifier.padding(horizontal = 24.dp))
+            PainelPlayer(vm, Pagina.LETRA)
+        }) { CorpoLetra(vm, f, letra, Modifier.fillMaxSize()) }
+        else MeioAberto(
             emCima = { Column(Modifier.fillMaxSize()) { versos(Modifier.weight(1f)) } },
             embaixo = { aberta, aoAbrir -> Progresso(Modifier.padding(horizontal = 24.dp)); PainelPlayer(vm, Pagina.LETRA, aberta = aberta, aoAbrir = aoAbrir) },
         ) {
@@ -131,7 +147,8 @@ fun CorpoLetra(vm: AppViewModel, f: Faixa, letra: Letra?, modifier: Modifier = M
     // Segue a linha atual, a não ser que a pessoa esteja rolando a letra
     LaunchedEffect(atual, letra) {
         if (atual >= 0 && !estado.isScrollInProgress && System.currentTimeMillis() - tocouNaLista > 3000)
-            estado.animateScrollToItem(atual, if (naPagina) -estado.layoutInfo.viewportSize.height * 2 / 5 else -metade)
+            // Logo depois de girar ou dobrar a lista ainda não foi medida
+            estado.animateScrollToItem(atual, if (naPagina) -snapshotFlow { estado.layoutInfo.viewportSize.height }.first { it > 0 } * 2 / 5 else -metade)
     }
 
     Box(modifier.fillMaxWidth()) {

@@ -70,40 +70,52 @@ fun TelaFila(vm: AppViewModel) {
     if (adicionar) EscolherPlaylist(Motor.fila.filter { it.id >= 0 }) { adicionar = false }
     if (timer) TimerDialogo { timer = false }
 
+    val alto = @Composable {
+        TopoPlayer("Tocando de ${Motor.origem}", "A seguir", vm::fecharPlayer) {
+            Box {
+                BotaoIcone(G.More, { menu = true })
+                Menu(menu, { menu = false }) {
+                    DropdownMenuItem({ Text("Salvar como playlist") }, { menu = false; salvar = true })
+                    DropdownMenuItem({ Text("Limpar o que vem depois") }, { menu = false; Motor.limparDepois() })
+                }
+            }
+        }
+        Row(
+            Modifier.padding(horizontal = 12.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp))
+                .background(cs.primaryContainer.copy(alpha = 0.85f)).padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Capa(atual, 52.dp, Modifier.viaja("capa"), forma = FormaCapa)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(atual.titulo, fontSize = 17.sp, fontWeight = FontWeight.Medium, color = cs.onPrimaryContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                @Suppress("UNUSED_VARIABLE") val t = Motor.tique
+                Text("Tocando agora · ${tempo(Motor.player.currentPosition)} de ${tempo(Motor.player.duration.takeIf { it > 0 } ?: atual.duracao)}",
+                    fontSize = 13.sp, color = cs.onPrimaryContainer.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            BotaoIcone(if (Motor.tocando) G.Pause else G.Play, Motor::alternarPlay, tint = cs.onPrimaryContainer)
+        }
+    }
+    val acoes = @Composable { m: Modifier ->
+        BarraPlayer(listOf(
+            Triple(G.Aleatorio, if (Motor.aleatorio) "Aleatória" else "Em ordem") { Motor.alternarAleatorio() },
+            Triple(if (Motor.repeticao == Player.REPEAT_MODE_ONE) G.RepetirUma else G.Repetir,
+                when (Motor.repeticao) { Player.REPEAT_MODE_ONE -> "Esta faixa"; Player.REPEAT_MODE_ALL -> "Repetir"; else -> "Não repete" }) { Motor.alternarRepeticao() },
+            Triple(G.Timer, if (Motor.timerFim != null || Motor.timerFimDaFaixa) "Ligado" else "Desligar") { timer = true },
+            Triple(G.Plus, "Adicionar") { adicionar = true },
+        ), ativo = -1, modifier = m.padding(horizontal = 12.dp, vertical = 12.dp))
+    }
+    val lados = LocalDeitado.current
     FundoPlayer {
-        Column(Modifier.fillMaxSize().navigationBarsPadding()) {
-            TopoPlayer("Tocando de ${Motor.origem}", "A seguir", vm::fecharPlayer) {
-                Box {
-                    BotaoIcone(G.More, { menu = true })
-                    Menu(menu, { menu = false }) {
-                        DropdownMenuItem({ Text("Salvar como playlist") }, { menu = false; salvar = true })
-                        DropdownMenuItem({ Text("Limpar o que vem depois") }, { menu = false; Motor.limparDepois() })
-                    }
-                }
-            }
-            Row(
-                Modifier.padding(horizontal = 12.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp))
-                    .background(cs.primaryContainer.copy(alpha = 0.85f)).padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Capa(atual, 52.dp, Modifier.viaja("capa"), forma = FormaCapa)
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(atual.titulo, fontSize = 17.sp, fontWeight = FontWeight.Medium, color = cs.onPrimaryContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    @Suppress("UNUSED_VARIABLE") val t = Motor.tique
-                    Text("Tocando agora · ${tempo(Motor.player.currentPosition)} de ${tempo(Motor.player.duration.takeIf { it > 0 } ?: atual.duracao)}",
-                        fontSize = 13.sp, color = cs.onPrimaryContainer.copy(alpha = 0.75f))
-                }
-                BotaoIcone(if (Motor.tocando) G.Pause else G.Play, Motor::alternarPlay, tint = cs.onPrimaryContainer)
-            }
+        if (lados != null) LadoALado(lados, {
+            alto()
+            Spacer(Modifier.weight(1f))
+            acoes(Modifier.align(Alignment.CenterHorizontally))
+        }) { CorpoFila(vm, Modifier.fillMaxSize()) }
+        else Column(Modifier.fillMaxSize().navigationBarsPadding()) {
+            alto()
             CorpoFila(vm, Modifier.weight(1f))
-            BarraPlayer(listOf(
-                Triple(G.Aleatorio, if (Motor.aleatorio) "Aleatória" else "Em ordem") { Motor.alternarAleatorio() },
-                Triple(if (Motor.repeticao == Player.REPEAT_MODE_ONE) G.RepetirUma else G.Repetir,
-                    when (Motor.repeticao) { Player.REPEAT_MODE_ONE -> "Esta faixa"; Player.REPEAT_MODE_ALL -> "Repetir"; else -> "Não repete" }) { Motor.alternarRepeticao() },
-                Triple(G.Timer, if (Motor.timerFim != null || Motor.timerFimDaFaixa) "Ligado" else "Desligar") { timer = true },
-                Triple(G.Plus, "Adicionar") { adicionar = true },
-            ), ativo = -1, modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 12.dp))
+            acoes(Modifier.align(Alignment.CenterHorizontally))
         }
     }
 }
