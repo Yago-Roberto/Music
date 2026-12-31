@@ -70,10 +70,10 @@ fun TelaLista(vm: AppViewModel, t: Tela.Lista) {
     if (renomear && playlist != null) NomePlaylist("Renomear playlist", playlist.nome, { renomear = false }) { Dados.renomear(playlist.id, it); renomear = false }
     if (apagar && playlist != null) Dialogo(
         onDismissRequest = { apagar = false },
-        title = { Text("Apagar \"${playlist.nome}\"?") },
+        title = { Text("Excluir \"${playlist.nome}\"?") },
         text = { Text("Só a playlist sai. As músicas continuam no aparelho.") },
         dismissButton = { TextButton({ apagar = false }) { Text("Cancelar") } },
-        confirmButton = { TextButton({ apagar = false; Dados.apagarPlaylist(playlist.id); vm.voltar() }) { Text("Apagar", color = cs.error) } },
+        confirmButton = { TextButton({ apagar = false; Dados.apagarPlaylist(playlist.id); vm.voltar() }) { Text("Excluir", color = cs.error) } },
     )
 
     CompositionLocalProvider(LocalVidro provides haze) {
@@ -115,7 +115,7 @@ fun TelaLista(vm: AppViewModel, t: Tela.Lista) {
                             BotaoIcone(G.More, { menu = true })
                             Menu(menu, { menu = false }) {
                                 DropdownMenuItem({ Text("Renomear") }, { menu = false; renomear = true })
-                                DropdownMenuItem({ Text("Apagar playlist") }, { menu = false; apagar = true })
+                                DropdownMenuItem({ Text("Excluir playlist") }, { menu = false; apagar = true })
                             }
                         }
                     }

@@ -1,16 +1,22 @@
-<!-- SPDX-License-Identifier: Apache-2.0. Frente do ícone do app; exportada em 432 px para drawable-nodpi/ic_launcher_foreground.webp -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-256 -256 1536 1536"><defs>
-<linearGradient id="arco" x1="0" y1="166" x2="0" y2="775" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#f8f6ff"/><stop offset="1" stop-color="#ddd6f5"/></linearGradient>
-<linearGradient id="copo" x1="0" y1="560" x2="0" y2="857" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#fbfaff"/><stop offset="1" stop-color="#e2dcf8"/></linearGradient>
-<linearGradient id="vidro" x1="0" y1="211" x2="0" y2="513" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#d9c8ff" stop-opacity=".62"/><stop offset="1" stop-color="#e6dbff" stop-opacity=".78"/></linearGradient>
-<linearGradient id="almofada" x1="298" y1="0" x2="424" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#cbb8f7" stop-opacity=".74"/><stop offset="1" stop-color="#eee6ff" stop-opacity=".86"/></linearGradient>
-<filter id="s" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#1c0560" flood-opacity=".42"/></filter>
-<filter id="m" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#1c0560" flood-opacity=".3"/></filter>
-<g id="lado">
- <path filter="url(#m)" fill="url(#almofada)" d="M298,569 L325,559.500 Q368,545 378,590 L421,806 Q428,857 381,857 L354,857 Z"/>
- <path filter="url(#s)" fill="url(#copo)" d="M298,569 L240,589 Q212,599 217,628 L254,822 Q261,857 295,857 L354,857 Z"/>
-</g></defs>
-<g transform="translate(512,512) scale(.9) translate(-512,-512)">
-<path filter="url(#m)" fill="url(#vidro)" d="M202,513 A310,310 0 0 1 821,513 L782,513 Q752,513 748,484 A238,238 0 0 0 275,484 Q271,513 241,513 Z"/>
-<path filter="url(#s)" fill="url(#arco)" d="M157,520.500 A354.500,354.500 0 0 1 866,520.500 Q866,545 861,572 L827,752 Q822,775 799,775 L775,775 L806,620 Q821,560 821,521 A309.500,309.500 0 0 0 202,521 Q202,560 217,620 L248,775 L224,775 Q201,775 196,752 L162,572 Q157,545 157,520.500 Z"/>
-<use href="#lado"/><use href="#lado" transform="translate(1023,0) scale(-1,1)"/></g></svg>
+<!-- SPDX-License-Identifier: Apache-2.0. Frente do ícone do app; exportada no Chromium em 432 px, com fundo transparente, para drawable-nodpi/ic_launcher_foreground.webp -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+<defs>
+<filter id="q" x="-30%" y="-30%" width="160%" height="170%" color-interpolation-filters="sRGB">
+<feDropShadow dx="0" dy="1.4" stdDeviation="2" flood-color="#8A3200" flood-opacity="0.34"/>
+</filter>
+<filter id="i" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+<feOffset in="SourceAlpha" dy="-0.9" result="o"/>
+<feGaussianBlur in="o" stdDeviation="1.1" result="b"/>
+<feComposite in="SourceAlpha" in2="b" operator="out" result="c"/>
+<feFlood flood-color="#F07A1E" flood-opacity="0.62"/>
+<feComposite in2="c" operator="in"/>
+</filter>
+</defs>
+<path transform="scale(.0703125) translate(241 266)" d="M282,640 a136,136 0 1,0 272,0 a136,136 0 1,0 -272,0" fill="#fff" fill-opacity=".42"/>
+<g filter="url(#q)">
+<path transform="scale(.0703125) translate(241 266)" d="M554,640 V262 Q554,226 590,226 C694,232 772,318 776,452 M282,640 a136,136 0 1,0 272,0 a136,136 0 1,0 -272,0" fill="none" stroke="#fff" stroke-width="86" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g filter="url(#i)">
+<path transform="scale(.0703125) translate(241 266)" d="M554,640 V262 Q554,226 590,226 C694,232 772,318 776,452 M282,640 a136,136 0 1,0 272,0 a136,136 0 1,0 -272,0" fill="none" stroke="#fff" stroke-width="86" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>
