@@ -80,9 +80,11 @@ class VidroTest {
         return no!!
     }
 
+    /** Pelo leitor de tela, e não por um toque no lugar: deitado, o botão pode estar sob a barra de navegação. */
     private fun toca(texto: String) {
-        val r = Rect().also { espera(texto).getBoundsInScreen(it) }
-        shell("input tap ${r.centerX()} ${r.centerY()}")
+        var no: AccessibilityNodeInfo? = espera(texto)
+        while (no != null && !no.isClickable) no = no.parent
+        assertTrue("\"$texto\" não atende o toque", no?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true)
     }
 
     private fun voltar() { inst.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK); Thread.sleep(800) }
