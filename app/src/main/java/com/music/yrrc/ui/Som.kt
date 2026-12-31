@@ -165,7 +165,7 @@ fun TimerDialogo(aoFechar: () -> Unit) {
     Folha(aoFechar, cabecalho = {
         Column {
             Text("Desligar depois de", fontSize = 20.sp, fontWeight = FontWeight.Medium, color = cs.onBackground)
-            Text(textoTimer(), fontSize = 14.sp, color = cs.onSurfaceVariant)
+            Text(textoTimer(), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }) {
         listOf(15, 30, 45, 60, 90).forEach { m -> ItemFolha(G.Timer, if (m < 60) "$m minutos" else if (m == 60) "1 hora" else "1 hora e 30 minutos") { Motor.desligarEm(m); aoFechar() } }

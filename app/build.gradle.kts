@@ -15,8 +15,8 @@ android {
         applicationId = "com.music.yrrc"
         minSdk = 31
         targetSdk = 37
-        versionCode = 111
-        versionName = "1.1.1"
+        versionCode = 120
+        versionName = "1.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

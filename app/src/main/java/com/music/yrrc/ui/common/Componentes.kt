@@ -120,11 +120,11 @@ fun Modifier.sombraDoTopo(ate: Float = 0.72f, forca: Float = 0.96f): Modifier {
     return background(Brush.verticalGradient(0f to f, ate to f.copy(alpha = forca), 1f to f.copy(alpha = 0f)))
 }
 
-/** Menu com os cantos bem arredondados da One UI. */
+/** Menu de vidro fosco, com os cantos bem arredondados da One UI. Entre grupos de itens vai um [Pontilhado]. */
 @Composable
 fun Menu(aberto: Boolean, aoFechar: () -> Unit, conteudo: @Composable ColumnScope.() -> Unit) {
-    DropdownMenu(aberto, aoFechar, shape = RoundedCornerShape(26.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainer, content = conteudo)
+    DropdownMenu(aberto, aoFechar, Modifier.vidroDeJanela(), shape = CantoVidro, containerColor = Color.Transparent,
+        tonalElevation = 0.dp, shadowElevation = 0.dp) { CoresNoVidro { conteudo() } }
 }
 
 /** Escolha única dentro de um bloco de foco. */
@@ -551,33 +551,35 @@ fun Dialogo(
             AnimatedVisibility(entrada, enter = slideInVertically { it / 2 } + fadeIn()) {
                 Column(
                     modifier.width(largura).navigationBarsPadding().imePadding().padding(bottom = 8.dp)
-                        .clip(RoundedCornerShape(26.dp)).background(cs.surfaceContainer)
+                        .vidroDeJanela()
                         .clickable(interactionSource = null, indication = null) {}
                         .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 10.dp),
                 ) {
-                    if (title != null) {
-                        ProvideTextStyle(TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Medium, color = cs.onBackground)) { title() }
-                        Spacer(Modifier.height(14.dp))
-                    }
-                    if (text != null) {
-                        Box(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-                            ProvideTextStyle(TextStyle(fontSize = 16.sp, color = cs.onBackground)) { text() }
+                    CoresNoVidro {
+                        if (title != null) {
+                            ProvideTextStyle(TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Medium, color = cs.onBackground)) { title() }
+                            Spacer(Modifier.height(14.dp))
                         }
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    MaterialTheme(typography = MaterialTheme.typography.copy(
-                        labelLarge = MaterialTheme.typography.labelLarge.copy(fontSize = 17.sp, fontWeight = FontWeight.Normal),
-                    )) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            if (dismissButton != null) {
-                                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { dismissButton() }
-                                Box(Modifier.width(1.dp).height(20.dp).background(cs.outlineVariant))
+                        if (text != null) {
+                            Box(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                                ProvideTextStyle(TextStyle(fontSize = 16.sp, color = cs.onBackground)) { text() }
                             }
-                            if (outroBotao != null) {
-                                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { outroBotao() }
-                                Box(Modifier.width(1.dp).height(20.dp).background(cs.outlineVariant))
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        MaterialTheme(typography = MaterialTheme.typography.copy(
+                            labelLarge = MaterialTheme.typography.labelLarge.copy(fontSize = 17.sp, fontWeight = FontWeight.Normal),
+                        )) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                if (dismissButton != null) {
+                                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { dismissButton() }
+                                    Box(Modifier.width(1.dp).height(20.dp).background(MaterialTheme.colorScheme.outlineVariant))
+                                }
+                                if (outroBotao != null) {
+                                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { outroBotao() }
+                                    Box(Modifier.width(1.dp).height(20.dp).background(MaterialTheme.colorScheme.outlineVariant))
+                                }
+                                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { confirmButton() }
                             }
-                            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { confirmButton() }
                         }
                     }
                 }

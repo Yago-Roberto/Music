@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.music.yrrc.R
+import com.music.yrrc.ui.common.AtrasDoVidro
 import com.music.yrrc.ui.common.BarraNiveis
 import com.music.yrrc.ui.common.Cartao
 import com.music.yrrc.ui.common.Dialogo
@@ -74,11 +75,13 @@ class ConfigurarWidget : ComponentActivity() {
         if (id == AppWidgetManager.INVALID_APPWIDGET_ID) { finish(); return }
         setContent {
             MusicaTheme {
-                TelaAparencia(Aparencia.de(this, id), aoCancelar = ::finish) { a ->
-                    Aparencia.guardar(this, id, a)
-                    Widgets.mudou(applicationContext)
-                    setResult(RESULT_OK, resposta)
-                    finish()
+                AtrasDoVidro {
+                    TelaAparencia(Aparencia.de(this, id), aoCancelar = ::finish) { a ->
+                        Aparencia.guardar(this, id, a)
+                        Widgets.mudou(applicationContext)
+                        setResult(RESULT_OK, resposta)
+                        finish()
+                    }
                 }
             }
         }

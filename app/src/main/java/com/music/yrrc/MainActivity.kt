@@ -12,13 +12,14 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
-import java.util.concurrent.Future
 import com.music.yrrc.player.Motor
 import com.music.yrrc.player.ServicoMusica
 import com.music.yrrc.ui.App
 import com.music.yrrc.ui.AppViewModel
 import com.music.yrrc.ui.Tela
+import com.music.yrrc.ui.common.AtrasDoVidro
 import com.music.yrrc.ui.theme.MusicaTheme
+import java.util.concurrent.Future
 
 class MainActivity : ComponentActivity() {
     internal val vm: AppViewModel by viewModels()
@@ -28,7 +29,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) tratar(intent)
-        setContent { MusicaTheme { App(vm) } }
+        setContent { MusicaTheme { AtrasDoVidro { App(vm) } } }
     }
 
     /** A tela não é recriada quando o tema muda; sem isto os ícones da barra de status ficam na cor antiga. */

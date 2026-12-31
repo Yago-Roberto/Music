@@ -78,6 +78,7 @@ import com.music.yrrc.ui.common.LocalVidro
 import com.music.yrrc.ui.common.Menu
 import com.music.yrrc.ui.common.MenuTela
 import com.music.yrrc.ui.common.Pilula
+import com.music.yrrc.ui.common.Pontilhado
 import com.music.yrrc.ui.common.fonteVidro
 import com.music.yrrc.ui.common.margemLateral
 import com.music.yrrc.ui.common.tamanhoJanela
@@ -188,7 +189,10 @@ private fun AbaBiblioteca(vm: AppViewModel) {
                 if (menuDoLado == null) Box {
                     BotaoIcone(G.More, { menu = true })
                     Menu(menu, { menu = false }) {
-                        if (aba == Aba.Faixas && faixas.isNotEmpty()) DropdownMenuItem({ Text("Selecionar") }, { menu = false; vm.selecao.add(faixas.first().id) })
+                        if (aba == Aba.Faixas && faixas.isNotEmpty()) {
+                            DropdownMenuItem({ Text("Selecionar") }, { menu = false; vm.selecao.add(faixas.first().id) })
+                            Pontilhado()
+                        }
                         DropdownMenuItem({ Text("Configurações") }, { menu = false; vm.ir(Tela.Configuracoes) })
                     }
                 }
@@ -261,10 +265,10 @@ private fun EscolherOrdem(aoFechar: () -> Unit) {
                 RadioButton(o == Ajustes.ordem, null)
                 Spacer(Modifier.width(10.dp))
                 Text(o.rotulo, fontSize = 17.sp, color = cs.onBackground, modifier = Modifier.weight(1f).padding(vertical = 12.dp))
-                if (o == Ajustes.ordem && o != Ordem.Adicionada) Text(if (Ajustes.crescente) "Crescente" else "Decrescente", fontSize = 13.sp, color = cs.onSurfaceVariant)
+                if (o == Ajustes.ordem && o != Ordem.Adicionada) Text(if (Ajustes.crescente) "Crescente" else "Decrescente", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Text("Toque de novo na ordem escolhida para inverter.", Modifier.padding(horizontal = 22.dp, vertical = 8.dp), fontSize = 13.sp, color = cs.onSurfaceVariant)
+        Text("Toque de novo na ordem escolhida para inverter.", Modifier.padding(horizontal = 22.dp, vertical = 8.dp), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

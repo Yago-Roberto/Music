@@ -78,14 +78,16 @@ import com.music.yrrc.player.Motor
 import com.music.yrrc.ui.common.Barrinhas
 import com.music.yrrc.ui.common.BotaoIcone
 import com.music.yrrc.ui.common.CampoLinha
+import com.music.yrrc.ui.common.CoresNoVidro
 import com.music.yrrc.ui.common.Dialogo
-import com.music.yrrc.ui.common.Divisoria
 import com.music.yrrc.ui.common.G
 import com.music.yrrc.ui.common.Glyph
 import com.music.yrrc.ui.common.LocalContorno
 import com.music.yrrc.ui.common.Marca
 import com.music.yrrc.ui.common.MenuTela
+import com.music.yrrc.ui.common.Pontilhado
 import com.music.yrrc.ui.common.combinedClickableCompat
+import com.music.yrrc.ui.common.vidroDeJanela
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -192,23 +194,24 @@ fun LinhaFaixa(
  */
 @Composable
 fun Folha(aoFechar: () -> Unit, cabecalho: (@Composable () -> Unit)? = null, conteudo: @Composable ColumnScope.() -> Unit) {
-    val cs = MaterialTheme.colorScheme
     val entrada = remember { MutableTransitionState(false).apply { targetState = true } }
     Dialog(aoFechar, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Box(Modifier.fillMaxSize().clickable(interactionSource = null, indication = null, onClick = aoFechar), contentAlignment = Alignment.BottomCenter) {
             AnimatedVisibility(entrada, enter = slideInVertically { it / 2 } + fadeIn()) {
                 Column(
                     Modifier.widthIn(max = 560.dp).fillMaxWidth().navigationBarsPadding().padding(start = 8.dp, end = 8.dp, bottom = 8.dp)
-                        .clip(RoundedCornerShape(26.dp)).background(cs.surfaceContainer)
+                        .vidroDeJanela()
                         .clickable(interactionSource = null, indication = null) {}
                         .heightIn(max = 620.dp).verticalScroll(rememberScrollState())
                         .padding(vertical = 10.dp),
                 ) {
-                    if (cabecalho != null) {
-                        Box(Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) { cabecalho() }
-                        Divisoria(20.dp)
+                    CoresNoVidro {
+                        if (cabecalho != null) {
+                            Box(Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) { cabecalho() }
+                            Pontilhado()
+                        }
+                        conteudo()
                     }
-                    conteudo()
                 }
             }
         }
@@ -324,8 +327,10 @@ fun MenuFaixa(vm: AppViewModel, f: Faixa, aoFechar: () -> Unit, extra: (@Composa
             ItemFolha(G.Fila, "Adicionar à fila") { val n = Motor.adicionarAFila(listOf(f)); avisar(ctx, if (n == 0) "Já está na fila" else "Adicionada à fila"); aoFechar() }
             ItemFolha(G.Playlist, "Adicionar à playlist") { playlist = true }
             ItemFolha(if (Dados.favorita(f.id)) G.CoracaoCheio else G.Coracao, if (Dados.favorita(f.id)) "Tirar das favoritas" else "Favoritar") { Dados.alternarFavorita(f.id); aoFechar() }
+            Pontilhado()
             ItemFolha(G.Grade, "Ir para o álbum") { aoFechar(); vm.fecharPlayer(); vm.ir(Tela.Lista(TipoLista.Album, f.albumId.toString())) }
             ItemFolha(G.Pessoa, "Ir para o artista") { aoFechar(); vm.fecharPlayer(); vm.ir(Tela.Lista(TipoLista.Artista, f.artista)) }
+            Pontilhado()
         }
         extra?.invoke(this)
         if (f.id >= 0) {

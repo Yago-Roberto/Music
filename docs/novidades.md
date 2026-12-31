@@ -1,3 +1,3 @@
-- Ícone novo, com volume, no padrão da One UI 8.5.
-- Ícone de pasta igual ao dos outros apps.
-- Nas playlists, o botão agora diz "Excluir", como no sistema.
+- Menus, janelas e folhas de opções em vidro fosco, como na One UI 8: o que está atrás aparece embaçado.
+- Linhas pontilhadas separam os grupos de opções.
+- Texto de apoio mais forte nas janelas, para ler bem sobre qualquer capa.
