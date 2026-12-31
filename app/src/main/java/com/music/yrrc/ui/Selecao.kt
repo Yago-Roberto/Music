@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,8 +27,7 @@ import com.music.yrrc.ui.common.BarraTopo
 import com.music.yrrc.ui.common.Dialogo
 import com.music.yrrc.ui.common.G
 import com.music.yrrc.ui.common.MarcarTudo
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.MaterialTheme
+import com.music.yrrc.ui.common.Pontilhado
 
 /** Toque normal abre, segurar começa a seleção, e com a seleção aberta o toque marca. */
 class Selecionar(private val vm: AppViewModel, private val haptico: () -> Unit) {
@@ -86,6 +87,7 @@ fun BarraSelecao(vm: AppViewModel, modifier: Modifier = Modifier, deOnde: String
             DropdownMenuItem({ Text("Tocar a seguir") }, { fechar(); Motor.aSeguir(fs); avisar(ctx, "Tocam depois da atual"); vm.selecao.clear() })
             DropdownMenuItem({ Text("Adicionar à fila") }, { fechar(); val k = Motor.adicionarAFila(fs); avisar(ctx, if (k == 1) "1 faixa na fila" else "$k faixas na fila"); vm.selecao.clear() })
             extraMais?.invoke(fechar)
+            Pontilhado()
             DropdownMenuItem({ Text("Excluir") }, { fechar(); excluir = true })
         },
     )

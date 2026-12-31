@@ -33,9 +33,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.music.yrrc.player.Motor
 import com.music.yrrc.ui.common.BarraValor
-import com.music.yrrc.ui.common.Divisoria
 import com.music.yrrc.ui.common.G
 import com.music.yrrc.ui.common.Glyph
+import com.music.yrrc.ui.common.Pontilhado
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
@@ -61,7 +61,7 @@ fun SaidaDialogo(aoFechar: () -> Unit) {
     Folha(aoFechar, cabecalho = {
         Column {
             Text("Saída de som", fontSize = 20.sp, fontWeight = FontWeight.Medium, color = cs.onBackground)
-            Motor.atual?.let { Text("${it.titulo} · ${it.artista}", fontSize = 14.sp, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            Motor.atual?.let { Text("${it.titulo} · ${it.artista}", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
     }) {
         saidas.forEach { d ->
@@ -86,7 +86,7 @@ fun SaidaDialogo(aoFechar: () -> Unit) {
                 if (n != volume) runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, n, 0); volume = n }
             }, "Volume", Modifier.weight(1f), faixa = 0f..maximo.toFloat(), falado = "$volume de $maximo")
         }
-        Divisoria(20.dp)
+        Pontilhado()
         ItemFolha(G.Plus, "Conectar aparelho") {
             runCatching { ctx.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }.onFailure { avisar(ctx, "O sistema não abriu o Bluetooth") }
             aoFechar()
