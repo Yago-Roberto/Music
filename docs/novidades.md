@@ -1,6 +1,3 @@
-- Tablets: menu ao lado da biblioteca, com as suas playlists, a fila ou a letra à direita e o player de ponta a ponta embaixo. Com o tablet em pé, o menu vira uma coluna de ícones.
-- Dobráveis abertos: a lista numa página e o player na outra. Com o player em tela cheia, a letra, a fila ou o som ficam ao lado da capa.
-- Dobráveis meio abertos: a capa e a letra ficam na parte de pé, e os botões na de baixo.
-- Celular deitado: a capa fica grande de um lado e os botões do outro, e a letra e a fila usam a altura toda da tela. Os álbuns aparecem em mais colunas.
-- Dobrar, abrir ou girar o aparelho não perde a tela, a rolagem nem o que você estava escrevendo.
-- A lista volta para onde estava depois de abrir um álbum ou o player.
+- Ícone novo, com volume, no padrão da One UI 8.5.
+- Ícone de pasta igual ao dos outros apps.
+- Nas playlists, o botão agora diz "Excluir", como no sistema.
